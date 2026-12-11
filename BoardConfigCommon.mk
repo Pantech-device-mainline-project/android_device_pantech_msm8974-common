@@ -53,6 +53,10 @@ BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware
 BOARD_KERNEL_CMDLINE += clk_ignore_unused pd_ignore_unused
 # Bring-up: SELinux permissive until the policy is settled
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+# Bring-up: the kernel log and the init console shell on the UART and on the
+# screen, and a copy in RAM that pstore keeps across a reset
+BOARD_KERNEL_CMDLINE += console=ttyMSM0,115200n8 console=tty0 androidboot.console=ttyMSM0
+BOARD_KERNEL_CMDLINE += earlycon=ramcon,0x3ea00000 keep_bootcon ignore_loglevel
 BOARD_KERNEL_IMAGE_NAME := zImage
 BOARD_KERNEL_PAGESIZE := 2048
 # The aboot reads a QCDT dt.img, by msm-id and Pantech board-id
