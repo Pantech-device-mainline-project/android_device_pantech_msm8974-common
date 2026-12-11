@@ -12,6 +12,8 @@ on fs
     mount_all /vendor/etc/fstab.qcom --early
     mkdir /mnt/vendor/persist 0771 root system
     restorecon_recursive /mnt/vendor/persist
+    # The sensor daemon takes /persist/sensors only at that real path
+    mount none /mnt/vendor/persist /persist bind
 
     # APN list for the VoLTE of the Korean carriers
     mount none /vendor/etc/msm8974_apns-conf.xml /product/etc/apns-conf.xml bind

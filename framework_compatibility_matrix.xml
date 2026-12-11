@@ -1,0 +1,11 @@
+<!--
+    Copyright (C) 2026 The LineageOS Project
+
+    SPDX-License-Identifier: Apache-2.0
+-->
+<compatibility-matrix version="2.0" type="framework">
+    <!-- The mainline kernel: Android 12 only knows the requirements of 4.14
+         to 5.10, and finds the vendor interface incompatible with any other
+         kernel, which shows a warning at every boot. -->
+    <kernel version="7.4.0" level="6"/>
+</compatibility-matrix>

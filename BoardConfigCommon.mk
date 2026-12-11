@@ -1,38 +1,16 @@
 #
-# Copyright (C) 2016 The LineageOS Project
+# Copyright (C) 2016 The CyanogenMod Project
+#           (C) 2017-2026 The LineageOS Project
 #
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
+# SPDX-License-Identifier: Apache-2.0
 #
-#      http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+# The Pantech MSM8974 devices on the mainline kernel: common board configuration.
 #
 
-BOARD_VENDOR := pantech
 COMMON_PATH := device/pantech/msm8974-common
-# Include path
-TARGET_SPECIFIC_HEADER_PATH := $(COMMON_PATH)/include
 
-BUILD_BROKEN_USES_BUILD_COPY_HEADERS := true
-
-BUILD_BROKEN_DUP_RULES := true
-BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
-
-
-# Bootloader
-TARGET_BOOTLOADER_BOARD_NAME := MSM8974
-TARGET_NO_BOOTLOADER := true
-TARGET_NO_RADIOIMAGE := true
-
-# Platform
-TARGET_BOARD_PLATFORM := msm8974
-TARGET_BOARD_PLATFORM_GPU := qcom-adreno330
+# Keeps the downstream HALs of device/pantech/msm8974-common out of the build
+TARGET_PANTECH_MAINLINE := true
 
 # Architecture
 TARGET_ARCH := arm
@@ -41,187 +19,136 @@ TARGET_CPU_ABI := armeabi-v7a
 TARGET_CPU_ABI2 := armeabi
 TARGET_CPU_VARIANT := generic
 TARGET_CPU_VARIANT_RUNTIME := krait
-TARGET_CPU_MEMCPY_BASE_OPT_DISABLE := true
 
-# APEX
-TARGET_FLATTEN_APEX := true
+TARGET_BOARD_PLATFORM := msm8974
+TARGET_BOARD_PLATFORM_GPU := qcom-adreno330
 
-# Kernel
-BOARD_KERNEL_BASE := 0x00000000
-BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom
-# BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
-BOARD_KERNEL_CMDLINE += androidboot.btmacaddr=00:00:00:00:00:00
-BOARD_KERNEL_IMAGE_NAME := zImage
-BOARD_KERNEL_PAGESIZE := 2048
-BOARD_KERNEL_SEPARATED_DT := true
-BOARD_MKBOOTIMG_ARGS := --ramdisk_offset 0x02000000 --tags_offset 0x01e00000
-BOARD_DTBTOOL_ARGS := -2
-TARGET_KERNEL_ARCH := arm
-# LZMA_RAMDISK_TARGETS := [boot,recovery]
-TARGET_KERNEL_SOURCE := kernel/pantech/msm8x74
-TARGET_KERNEL_CLANG_COMPILE := false
+# Build
+BUILD_BROKEN_DUP_RULES := true
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 
-# Fixes Wifi-Mobile Data toggle issue
-MALLOC_SVELTE := true
-
-# Audio
-BOARD_USES_ALSA_AUDIO := true
-AUDIO_FEATURE_ENABLED_EXTN_FORMATS := true
-AUDIO_FEATURE_ENABLED_EXTN_POST_PROC := true
-AUDIO_FEATURE_ENABLED_FLUENCE := true
-AUDIO_FEATURE_ENABLED_HFP := true
-AUDIO_FEATURE_ENABLED_HWDEP_CAL := true
-AUDIO_FEATURE_ENABLED_MULTI_VOICE_SESSIONS := true
-AUDIO_FEATURE_ENABLED_NEW_SAMPLE_RATE := true
-AUDIO_FEATURE_ENABLED_PROXY_DEVICE := true
-AUDIO_FEATURE_LOW_LATENCY_PRIMARY := true
-# USE_CUSTOM_AUDIO_POLICY := 1
-USE_XML_AUDIO_POLICY_CONF := 1
-AUDIO_FEATURE_ENABLED_EXTENDED_COMPRESS_FORMAT := true
-
-# Binder
+# Binder: the mainline kernel only speaks the 64-bit binder protocol
 TARGET_USES_64_BIT_BINDER := true
 
-# Bluetooth
-BOARD_HAVE_BLUETOOTH_QCOM := true
+# Bootloader
+TARGET_BOOTLOADER_BOARD_NAME := MSM8974
+TARGET_NO_BOOTLOADER := true
+TARGET_NO_RADIOIMAGE := true
 
-# Camera
-USE_DEVICE_SPECIFIC_CAMERA := true
-TARGET_NEEDS_PLATFORM_TEXT_RELOCATIONS := true
-TARGET_PROCESS_SDK_VERSION_OVERRIDE := \
-    /system/bin/cameraserver=22 \
-    /system/bin/mediaserver=22 \
-    /system/vendor/bin/mm-qcamera-daemon=22
+# Graphics (Mesa freedreno: GLES on the A330, which turnip does not drive)
+BOARD_MESA3D_USES_MESON_BUILD := true
+BOARD_MESA3D_GALLIUM_DRIVERS := freedreno
+TARGET_USES_VULKAN := false
 
-# Charger
-BOARD_CHARGER_DISABLE_INIT_BLANK := true
+# Kernel (mainline)
+BOARD_KERNEL_BASE := 0x00000000
+BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom loop.max_part=7 printk.devkmsg=on
+BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/f9824900.mmc
+BOARD_KERNEL_CMDLINE += androidboot.usbcontroller=f9200000.usb
+BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery
+# GPU microcode in /vendor/firmware
+BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware
+# The clocks and power domains the aboot left on for the splash: the
+# display still takes over what the bootloader set up
+BOARD_KERNEL_CMDLINE += clk_ignore_unused pd_ignore_unused
+# Bring-up: SELinux permissive until the policy is settled
+BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+BOARD_KERNEL_IMAGE_NAME := zImage
+BOARD_KERNEL_PAGESIZE := 2048
+# The aboot reads a QCDT dt.img, by msm-id and Pantech board-id
+BOARD_KERNEL_SEPARATED_DT := true
+BOARD_DTBTOOL_ARGS := -2
+BOARD_MKBOOTIMG_ARGS := --ramdisk_offset 0x02000000 --tags_offset 0x01e00000
+# The 7.4 kernel needs a recent clang: the clang 18 of the AOSP prebuilts
+# the local manifest adds next to the clang 12 of 19.1
+TARGET_KERNEL_CLANG_PATH := $(abspath prebuilts/clang/kernel/aosp/linux-x86/clang-r510928)
+KERNEL_CC := CC=clang
+KERNEL_LD := LLVM=1
+TARGET_KERNEL_ARCH := arm
+TARGET_KERNEL_SOURCE := kernel/pantech/msm8974
+# ashmem is the Rust driver of the Android common kernel: without rustc and
+# bindgen Kconfig drops CONFIG_RUST, and ashmem with it. The host Rust
+# toolchain (rustup), overridable from the environment.
+# (the EF63_ names of before are still taken)
+MSM8974_RUST_TOOLCHAIN ?= $(or $(EF63_RUST_TOOLCHAIN),$(HOME)/.rustup/toolchains/stable-x86_64-unknown-linux-gnu)
+MSM8974_BINDGEN ?= $(or $(EF63_BINDGEN),$(HOME)/.cargo/bin/bindgen)
+MSM8974_KERNEL_HOST_FLAGS ?= $(EF63_KERNEL_HOST_FLAGS)
+TARGET_KERNEL_ADDITIONAL_FLAGS := \
+    RUSTC=$(MSM8974_RUST_TOOLCHAIN)/bin/rustc \
+    HOSTRUSTC=$(MSM8974_RUST_TOOLCHAIN)/bin/rustc \
+    RUST_LIB_SRC=$(MSM8974_RUST_TOOLCHAIN)/lib/rustlib/src/rust/library \
+    BINDGEN=$(MSM8974_BINDGEN) \
+    LIBCLANG_PATH=$(TARGET_KERNEL_CLANG_PATH)/lib \
+    $(MSM8974_KERNEL_HOST_FLAGS)
+# MSM8974_KERNEL_HOST_FLAGS: host tool overrides for the kernel build, such as
+# HOSTCC=/usr/local/bin/gcc HOSTCXX=/usr/local/bin/g++ (absolute: the build
+# hides the host PATH) where the prebuilt clang 12 finds no host GCC
 
-# Offmode Charging
-BOARD_HEALTHD_CUSTOM_CHARGER_RES := $(COMMON_PATH)/charger/images
-
-# Lineage Hardware
-BOARD_HARDWARE_CLASS += $(COMMON_PATH)/lineagehw
-
-# Legacy memfd
-TARGET_HAS_MEMFD_BACKPORT := true
+# Display
+TARGET_SCREEN_DENSITY := 480
 
 # Dexpreopt
 ifeq ($(HOST_OS),linux)
-ifneq ($(TARGET_BUILD_VARIANT),eng)
-WITH_DEXPREOPT := true
-WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := true
-WITH_DEXPREOPT_DEBUG_INFO := false
-DONT_DEXPREOPT_PREBUILTS := true
-USE_DEX2OAT_DEBUG := false
+  ifneq ($(TARGET_BUILD_VARIANT),eng)
+    WITH_DEXPREOPT := true
+    WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := true
+  endif
 endif
-endif
-
-# Encryption
-TARGET_HW_DISK_ENCRYPTION := true
-
-# Filesystem
-BOARD_FLASH_BLOCK_SIZE := 131072
-BOARD_BOOTIMAGE_PARTITION_SIZE     := 33554432
-BOARD_CACHEIMAGE_FILE_SYSTEM_TYPE := ext4
-BOARD_CACHEIMAGE_PARTITION_SIZE    := 209715200
-BOARD_PERSISTIMAGE_FILE_SYSTEM_TYPE := ext4
-BOARD_PERSISTIMAGE_PARTITION_SIZE  := 33554432
-BOARD_RECOVERYIMAGE_PARTITION_SIZE := 33554432
-BOARD_ROOT_EXTRA_FOLDERS := firmware persist
-BOARD_SYSTEMIMAGE_PARTITION_SIZE   := 2566914048
-BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := ext4
-TARGET_USERIMAGES_USE_EXT4 := true
-TARGET_USERIMAGES_USE_F2FS := true
-
-# Graphics
-HAVE_ADRENO_SOURCE := false
-MAX_EGL_CACHE_KEY_SIZE := 12*1024
-MAX_EGL_CACHE_SIZE := 2048*1024
-TARGET_USES_ION := true
-TARGET_ADDITIONAL_GRALLOC_10_USAGE_BITS := 0x02000000U
-TARGET_DISABLE_POSTRENDER_CLEANUP := true
-
-# Properties
-TARGET_SYSTEM_PROP += $(COMMON_PATH)/system.prop
-TARGET_VENDOR_PROP += $(COMMON_PATH)/vendor.prop
-
-# HIDL
-DEVICE_MANIFEST_FILE := $(COMMON_PATH)/manifest.xml
-DEVICE_MATRIX_FILE := $(COMMON_PATH)/compatibility_matrix.xml
-PRODUCT_ENFORCE_VINTF_MANIFEST_OVERRIDE := true
-
-# Lights
-TARGET_PROVIDES_LIBLIGHT := true
-
-# LMKD stats logging
-TARGET_LMKD_STATS_LOG := true
-
-# Boost
-TARGET_TOUCHBOOST_FREQUENCY := 1200
-
-# Power
-TARGET_POWERHAL_MODE_EXT := $(COMMON_PATH)/power/power-mode.cpp
-
-# QCOM hardware
-BOARD_USES_QCOM_HARDWARE := true
-
-# RIL
-BOARD_PROVIDES_LIBRIL := true
-
-# Recovery
-TARGET_RECOVERY_FSTAB := $(COMMON_PATH)/rootdir/etc/fstab.qcom
-
-# SELinux
-include device/qcom/sepolicy-legacy/sepolicy.mk
-
-BOARD_SEPOLICY_DIRS += \
-    $(COMMON_PATH)/sepolicy
-SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += \
-    $(COMMON_PATH)/sepolicy/public
-SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += \
-    $(COMMON_PATH)/sepolicy/private
-
-# Sensor Compat
-BOARD_GLOBAL_CFLAGS += -DCOMPAT_SENSORS_M
-
-#Sound Picker
-TARGET_USE_OLD_SOUND_PICKER := true
-
-# HWUI
-HWUI_COMPILE_FOR_PERF := true
-
-# Wifi
-BOARD_HAS_QCOM_WLAN              := true
-BOARD_WLAN_DEVICE                := qcwcn
-BOARD_WPA_SUPPLICANT_DRIVER      := NL80211
-BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_qcwcn
-BOARD_HOSTAPD_DRIVER             := NL80211
-BOARD_HOSTAPD_PRIVATE_LIB        := lib_driver_cmd_qcwcn
-PRODUCT_VENDOR_MOVE_ENABLED      := true
-TARGET_DISABLE_WCNSS_CONFIG_COPY := true
-TARGET_USES_QCOM_WCNSS_QMI       := true
-TARGET_USES_WCNSS_MAC_ADDR_REV   := true
-WIFI_DRIVER_FW_PATH_STA          := "sta"
-WIFI_DRIVER_FW_PATH_AP           := "ap"
-WIFI_HIDL_FEATURE_DISABLE_AP_MAC_RANDOMIZATION := true
-WPA_SUPPLICANT_VERSION           := VER_0_8_X
 
 # Filesystem
 TARGET_FS_CONFIG_GEN := $(COMMON_PATH)/config.fs
 
-# Shims
-TARGET_LD_SHIM_LIBS := \
-    /system/vendor/lib/libmmcamera2_sensor_modules.so|libshim_af_tune.so \
-    /system/vendor/lib/libmmcamera2_isp_modules.so|libshim_isp_dual.so \
-    /system/vendor/bin/mpdecision|libshim_atomic.so \
-    /system/vendor/lib/libperipheral_client.so|libshim_binder.so \
-    /system/vendor/lib/libril-qc-qmi-1.so|libaudioclient_shim.so
+# HIDL
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := \
+    $(COMMON_PATH)/framework_compatibility_matrix.xml \
+    vendor/lineage/config/device_framework_matrix.xml
+DEVICE_MANIFEST_FILE := $(COMMON_PATH)/manifest.xml
+DEVICE_MATRIX_FILE := $(COMMON_PATH)/compatibility_matrix.xml
 
+# Partitions: no vendor partition, the vendor tree lives in /system/vendor
+TARGET_COPY_OUT_VENDOR := system/vendor
+BOARD_FLASH_BLOCK_SIZE := 131072 # (BOARD_KERNEL_PAGESIZE * 64)
+BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432
+BOARD_CACHEIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_CACHEIMAGE_PARTITION_SIZE := 209715200
+BOARD_PERSISTIMAGE_PARTITION_SIZE := 33554432
+BOARD_RECOVERYIMAGE_PARTITION_SIZE := 33554432
+BOARD_SYSTEMIMAGE_PARTITION_SIZE := 2566914048
+BOARD_ROOT_EXTRA_FOLDERS := persist
+TARGET_USERIMAGES_USE_EXT4 := true
+TARGET_USERIMAGES_USE_F2FS := true
 
-# TWRP Support - Optional
-ifeq ($(WITH_TWRP),true)
--include device/pantech/msm8974-common/twrp.mk
+# Platform
+BOARD_USES_QCOM_HARDWARE := true
+
+# Recovery
+TARGET_RECOVERY_FSTAB := $(COMMON_PATH)/rootdir/etc/fstab.qcom
+
+# RIL: libril of ril/libril
+BOARD_PROVIDES_LIBRIL := true
+
+# SELinux
+include device/qcom/sepolicy-legacy-um/SEPolicy.mk
+# SEPolicy.mk adds its vendor policy for the platforms it knows only, which
+# msm8974 is not: add it as for msm8937, the closest one it has
+BOARD_VENDOR_SEPOLICY_DIRS += \
+    device/qcom/sepolicy-legacy-um \
+    device/qcom/sepolicy-legacy-um/legacy/vendor/common/sysmonapp \
+    device/qcom/sepolicy-legacy-um/legacy/vendor/ssg \
+    device/qcom/sepolicy-legacy-um/legacy/vendor/common \
+    device/qcom/sepolicy-legacy-um/legacy/vendor/msm8937
+ifneq (,$(filter userdebug eng, $(TARGET_BUILD_VARIANT)))
+BOARD_VENDOR_SEPOLICY_DIRS += device/qcom/sepolicy-legacy-um/legacy/vendor/test
 endif
+BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/vendor
+BOARD_VENDOR_SEPOLICY_DIRS += \
+    $(COMMON_PATH)/sepolicy/vendor/minigbm_msm \
+    external/minigbm/cros_gralloc/sepolicy
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/public
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/private
+
+# Treble
+PRODUCT_FULL_TREBLE_OVERRIDE := true
+BOARD_VNDK_VERSION := current
 
 -include vendor/pantech/msm8974-common/BoardConfigVendor.mk
-
