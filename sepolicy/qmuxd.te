@@ -1,2 +1,0 @@
-get_prop(qmuxd, default_prop)
-get_prop(qmuxd, radio_prop)

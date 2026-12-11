@@ -1,0 +1,2 @@
+# Mesa options (vendor.mesa.*), read by every process using the GPU
+vendor_public_prop(vendor_mesa_prop)

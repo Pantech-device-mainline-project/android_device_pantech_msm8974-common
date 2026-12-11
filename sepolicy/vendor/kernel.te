@@ -1,0 +1,6 @@
+# Firmware loads: the GPU microcode in /vendor/firmware
+allow kernel vendor_firmware_file:file { open read };
+
+# kdevtmpfs keeps its own devtmpfs instance, which nothing in Android mounts
+dontaudit kernel device:dir { add_name remove_name write };
+dontaudit kernel device:{ blk_file chr_file } { create setattr unlink };

@@ -1,0 +1,6 @@
+# libril runs qmi_pcscf before the IMS data calls (profiles, P-CSCF, voice domain)
+allow rild qmi_pcscf_exec:file rx_file_perms;
+
+allow rild tee_device:chr_file getattr;
+
+get_prop(rild, vendor_rild_libpath_prop)

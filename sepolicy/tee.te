@@ -1,2 +1,0 @@
-allow tee unlabeled:dir search;
-allow tee unlabeled:file { getattr open read };

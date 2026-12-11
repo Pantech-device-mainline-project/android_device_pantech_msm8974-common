@@ -1,3 +1,0 @@
-allow hal_gnss_default ssr_device:chr_file { read open };
-get_prop(hal_gnss_default, default_prop)
-get_prop(hal_gnss_default, system_prop)

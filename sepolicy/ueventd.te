@@ -1,2 +1,0 @@
-allow ueventd unlabeled:dir { search read };
-allow ueventd unlabeled:file { getattr open read };
