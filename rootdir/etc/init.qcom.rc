@@ -8,6 +8,12 @@
 
 import /vendor/etc/init/hw/init.qcom.usb.rc
 
+# minigbm allocates UBWC (QCOM_COMPRESSED) buffers unless told not to, and
+# the MDP5 of MSM8974 cannot scan them out: every commit of the composer
+# failed and the panel kept the console
+on early-init
+    export MINIGBM_DEBUG nocompression
+
 on fs
     mount_all /vendor/etc/fstab.qcom --early
     mkdir /mnt/vendor/persist 0771 root system
