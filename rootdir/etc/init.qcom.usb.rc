@@ -2,6 +2,11 @@
 # ChipIdea UDC. The Qualcomm gadget functions (diag, rmnet_bam, qdss, cser)
 # of msm-4.19 do not exist there. AOSP init.usb.configfs.rc binds the UDC.
 
+# Bring-up: adb on from the start, whatever the build props of the
+# partitions say (product and system_ext set persist.sys.usb.config=none)
+on early-init
+    setprop persist.sys.usb.config adb
+
 on boot
     mount configfs none /config
     mkdir /config/usb_gadget/g1 0770 shell shell
