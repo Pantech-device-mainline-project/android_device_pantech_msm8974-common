@@ -29,12 +29,6 @@ on boot
     chown system system /sys/class/backlight/fd922800.dsi.0/brightness
     chmod 0664 /sys/class/backlight/fd922800.dsi.0/brightness
 
-# The console of the kernel is the framebuffer (fbcon), not a UART. The shell
-# init.rc starts on it in debuggable builds serves no one there, and with it
-# running the system warns of a serial console slowing the device down.
-on init && property:ro.debuggable=1
-    stop console
-
 # SKT terminates the calls on CS unless the terminal told the network at attach
 # that it prefers IMS for voice: make the modem prefer PS (it keeps it). When it
 # changed, qmi_pcscf asks system_ext ims_reattach for a new attach.
