@@ -50,6 +50,10 @@ PRODUCT_COPY_FILES += \
 OVERRIDE_TARGET_FLATTEN_APEX := true
 OVERRIDE_PRODUCT_COMPRESSED_APEX := false
 
+# Features the device cannot back yet
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/msm8974-unavailable-features.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/msm8974-unavailable-features.xml
+
 # Audio: no sound card on the mainline kernel yet; the stub primary HAL of
 # AOSP takes the place of one so that audioserver and the framework come up
 PRODUCT_PACKAGES += \
