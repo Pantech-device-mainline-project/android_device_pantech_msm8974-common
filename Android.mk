@@ -17,6 +17,9 @@
 LOCAL_PATH := $(call my-dir)
 
 ifneq ($(filter ef56 ef59 ef60 ef63 ef65,$(TARGET_DEVICE)),)
+# The mainline device trees build none of the downstream HALs here
+ifneq ($(TARGET_PANTECH_MAINLINE),true)
 include $(call all-subdir-makefiles,$(LOCAL_PATH))
+endif
 
 endif
