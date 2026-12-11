@@ -30,10 +30,33 @@ on late-fs
 on post-fs-data
     mkdir /data/vendor 0771 root system
 
+    # Wi-Fi
+    mkdir /data/vendor/wifi 0770 wifi wifi
+    mkdir /data/vendor/wifi/sockets 0770 wifi wifi
+    mkdir /data/vendor/wifi/hostapd 0770 wifi wifi
+    mkdir /data/vendor/wifi/hostapd/ctrl 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa_supplicant 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
+
 on boot
     # The panel backlight, for the lights HAL and the system UI
     chown system system /sys/class/backlight/fd922800.dsi.0/brightness
     chmod 0664 /sys/class/backlight/fd922800.dsi.0/brightness
+
+# The drivers that load firmware from /vendor/firmware or the modem partition
+# are modules: load them once the partitions are mounted
+on early-boot
+    exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules \
+        qcom_wcnss_pil wcn36xx btqcomsmd
+    start vendor.wlan_mac
+
+service vendor.wlan_mac /vendor/bin/init.msm8974.wlan_mac.sh
+    user root
+    group root
+    capabilities NET_ADMIN
+    oneshot
+    disabled
 
 # SKT terminates the calls on CS unless the terminal told the network at attach
 # that it prefers IMS for voice: make the modem prefer PS (it keeps it). When it

@@ -11,3 +11,11 @@ firmware_directories /vendor/firmware/
 
 # Backlight
 /sys/class/backlight/*    brightness       0664   system   system
+
+# The key backlight and the RGB indicator, for the lights HAL. The timer
+# trigger adds delay_on and delay_off whenever it is set, with a change
+# event that has them fixed up too.
+/sys/devices/*/leds/* brightness 0664 system system
+/sys/devices/*/leds/* trigger 0664 system system
+/sys/devices/*/leds/* delay_on 0664 system system
+/sys/devices/*/leds/* delay_off 0664 system system
