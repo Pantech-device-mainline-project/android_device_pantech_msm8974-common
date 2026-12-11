@@ -32,3 +32,11 @@ prebuilt_etc {
     src: "etc/ueventd.qcom.rc",
     vendor: true,
 }
+
+// Scripts
+
+sh_binary {
+    name: "init.msm8974.wlan_mac.sh",
+    src: "bin/init.msm8974.wlan_mac.sh",
+    vendor: true,
+}
