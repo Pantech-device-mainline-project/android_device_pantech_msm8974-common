@@ -20,6 +20,10 @@ ifneq ($(filter ef56 ef59 ef60 ef63 ef65,$(TARGET_DEVICE)),)
 # The mainline device trees build none of the downstream HALs here
 ifneq ($(TARGET_PANTECH_MAINLINE),true)
 include $(call all-subdir-makefiles,$(LOCAL_PATH))
+else
+# The makefiles that are included set LOCAL_PATH to their own directory
+MSM8974_COMMON_PATH := $(LOCAL_PATH)
+include $(MSM8974_COMMON_PATH)/rootdir/Android.mk
 endif
 
 endif
