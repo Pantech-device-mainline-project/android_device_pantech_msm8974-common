@@ -156,6 +156,10 @@ PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 PRODUCT_PACKAGES += \
     android.hardware.usb@1.0-service.basic
 
+# Vibrator: the one of the PM8941, as a force feedback input device
+PRODUCT_PACKAGES += \
+    android.hardware.vibrator-service.msm8974
+
 # Wi-Fi: wcn36xx over nl80211, with the default Wi-Fi HAL and a vendor HAL
 # of our own through which the framework sets the country code
 PRODUCT_PACKAGES += \
