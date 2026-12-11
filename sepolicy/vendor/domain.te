@@ -1,0 +1,5 @@
+# Mesa looks its options up as vendor.mesa.* in every process it is loaded in
+get_prop(domain, vendor_mesa_prop)
+
+# Mesa looks at the primary node too before taking the render node
+dontaudit { appdomain bootanim system_server } graphics_device:chr_file getattr;

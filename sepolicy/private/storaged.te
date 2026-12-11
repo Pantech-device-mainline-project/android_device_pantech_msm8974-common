@@ -1,2 +1,2 @@
-# Disk statistics of the eMMC (/sys/.../block/mmcblk0/stat)
-allow storaged sysfs_disk_stat:file r_file_perms;
+# The revision and the I/O statistics of the eMMC
+allow storaged sysfs_emmc:file r_file_perms;

@@ -1,0 +1,27 @@
+# Mesa and minigbm list /dev/dri for the DRM nodes and read their sysfs
+# uevent. Android 14 lets the GPU users do both; Android 12 only lets them
+# open the nodes
+define(`gpu_users', `{
+    appdomain
+    -isolated_app
+    bootanim
+    dumpstate
+    gpuservice
+    hal_graphics_allocator
+    hal_graphics_composer
+    mediaserver
+    surfaceflinger
+    system_server
+}')
+allow gpu_users gpu_device:dir r_dir_perms;
+allow gpu_users sysfs_gpu:file r_file_perms;
+
+# The codecs map the minigbm buffers of the video frames, which needs the
+# render node: Android 14 grants it, Android 12 does not
+define(`gbm_mappers', `{
+    mediacodec
+    mediaswcodec
+}')
+allow gbm_mappers gpu_device:chr_file rw_file_perms;
+allow gbm_mappers gpu_device:dir r_dir_perms;
+allow gbm_mappers sysfs_gpu:file r_file_perms;

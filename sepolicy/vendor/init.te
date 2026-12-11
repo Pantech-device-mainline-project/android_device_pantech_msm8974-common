@@ -1,0 +1,8 @@
+allow init proc_boot_reason:file r_file_perms;
+
+# The wifi and bootreceiver tracing instances of init.rc: on mainline
+# tracefs creates their files itself
+dontaudit init { debugfs_bootreceiver_tracing debugfs_wifi_tracing }:dir { add_name write };
+
+# The discard limit init.rc sets on the disk of userdata
+allow init sysfs_emmc:file w_file_perms;

@@ -1,0 +1,33 @@
+# Boot reason
+genfscon proc  /sys/kernel/boot_reason   u:object_r:proc_boot_reason:s0
+
+# FDT
+genfscon sysfs /firmware/devicetree/base/compatible		u:object_r:fdt_compatible:s0
+genfscon sysfs /firmware/devicetree/base/model			u:object_r:fdt_model:s0
+
+# ProcFS
+genfscon proc /sys/vm/dirty_writeback_centisecs				u:object_r:proc_dirty:s0
+
+# Mainline (7.4) sysfs: the legacy policy only knows the downstream paths
+
+# The panel backlight the lights HAL sets
+genfscon sysfs /devices/platform/soc/fd900000.display-subsystem/fd922800.dsi/fd922800.dsi.0/backlight	u:object_r:sysfs_leds:s0
+
+# BQ24192 charger, MAX17058 fuel gauge
+genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/power_supply	u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-1/1-0036/power_supply	u:object_r:sysfs_batteryinfo:s0
+
+# RTC
+genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pmic@0:rtc@6000/rtc	u:object_r:sysfs_rtc:s0
+
+# GPU and display: libdrm reads the uevent of the DRM device
+genfscon sysfs /devices/platform/soc/fd900000.display-subsystem/fd900100.display-controller/uevent	u:object_r:sysfs_gpu:s0
+genfscon sysfs /devices/platform/soc/fd900000.display-subsystem/fd900100.display-controller/drm/card0/card0-DSI-1/modes	u:object_r:sysfs_gpu:s0
+
+# eMMC
+genfscon sysfs /devices/platform/soc/f9824900.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/queue/read_ahead_kb	u:object_r:vendor_sysfs_read_ahead:s0
+genfscon sysfs /devices/platform/soc/f9824900.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/stat		u:object_r:sysfs_emmc:s0
+genfscon sysfs /devices/platform/soc/f9824900.mmc/mmc_host/mmc0/mmc0:0001/block/mmcblk0/queue/discard_max_bytes	u:object_r:sysfs_emmc:s0
+
+# The backlight class directory the composer lists
+genfscon sysfs /class/backlight	u:object_r:sysfs_leds:s0

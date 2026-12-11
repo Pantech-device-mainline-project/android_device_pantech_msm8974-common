@@ -1,1 +1,0 @@
-allow hal_drm_default unlabeled:file { read open getattr execute };

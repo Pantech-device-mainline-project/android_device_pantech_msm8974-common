@@ -1,2 +1,0 @@
-allow sensors self:capability sys_nice;
-get_prop(sensors, default_prop)

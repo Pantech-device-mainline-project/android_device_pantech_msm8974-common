@@ -1,2 +1,0 @@
-allow vold sysfs_mmc_host:file write;
-dontaudit vold hal_bootctl_hwservice:hwservice_manager find;

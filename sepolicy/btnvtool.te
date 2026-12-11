@@ -1,4 +1,0 @@
-init_daemon_domain(btnvtool)
-typeattribute btnvtool domain;
-allow btnvtool persist_file:dir search;
-allow btnvtool persist_bluetooth_file:file rw_file_perms;
