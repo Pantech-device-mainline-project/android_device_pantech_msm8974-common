@@ -34,7 +34,7 @@
 #include <sys/mman.h>
 #include <log/log.h>
 #include <utils/Errors.h>
-#include <gralloc_priv.h>
+#include "QCamera3GrallocHandle.h"
 #include "QCamera3Mem.h"
 
 extern "C" {
@@ -629,7 +629,7 @@ int QCamera3GrallocMemory::registerBuffer(buffer_handle_t *buffer)
         ret = NO_MEMORY;
         goto end;
     } else {
-        ion_info_fd.fd = mPrivateHandle[mBufferCount]->fd;
+        ion_info_fd.fd = grallocHandleFd(*buffer);
         if (ioctl(mMemInfo[mBufferCount].main_ion_fd,
                   ION_IOC_IMPORT, &ion_info_fd) < 0) {
             ALOGE("%s: ION import failed\n", __func__);
@@ -638,14 +638,10 @@ int QCamera3GrallocMemory::registerBuffer(buffer_handle_t *buffer)
             goto end;
         }
     }
-    ALOGV("%s: idx = %d, fd = %d, size = %d, offset = %d",
-            __func__, mBufferCount, mPrivateHandle[mBufferCount]->fd,
-            mPrivateHandle[mBufferCount]->size,
-            mPrivateHandle[mBufferCount]->offset);
-    mMemInfo[mBufferCount].fd =
-            mPrivateHandle[mBufferCount]->fd;
-    mMemInfo[mBufferCount].size =
-            mPrivateHandle[mBufferCount]->size;
+    mMemInfo[mBufferCount].fd = grallocHandleFd(*buffer);
+    mMemInfo[mBufferCount].size = grallocHandleSize(*buffer);
+    ALOGV("%s: idx = %d, fd = %d, size = %u", __func__, mBufferCount,
+            mMemInfo[mBufferCount].fd, mMemInfo[mBufferCount].size);
     mMemInfo[mBufferCount].handle = ion_info_fd.handle;
 
     vaddr = mmap(NULL,

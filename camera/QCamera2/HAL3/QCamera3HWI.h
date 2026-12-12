@@ -34,7 +34,11 @@
 #include <utils/List.h>
 #include <utils/KeyedVector.h>
 #include <hardware/camera3.h>
+#ifdef CAMERA_METADATA_HELPER
+#include <CameraMetadata.h>
+#else
 #include <camera/CameraMetadata.h>
+#endif
 #include "QCamera3HALHeader.h"
 #include "QCamera3Channel.h"
 
@@ -58,6 +62,10 @@ extern "C" {
 using namespace android;
 
 namespace qcamera {
+
+#ifdef CAMERA_METADATA_HELPER
+using ::android::hardware::camera::common::V1_0::helper::CameraMetadata;
+#endif
 
 #ifndef TRUE
 #define TRUE 1

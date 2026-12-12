@@ -17,12 +17,14 @@
 LOCAL_PATH := $(call my-dir)
 
 ifneq ($(filter ef56 ef59 ef60 ef63 ef65,$(TARGET_DEVICE)),)
-# The mainline device trees build none of the downstream HALs here
+# The mainline device trees build none of the downstream HALs here but
+# the camera, which runs on the camera_v2 port of their kernel
 ifneq ($(TARGET_PANTECH_MAINLINE),true)
 include $(call all-subdir-makefiles,$(LOCAL_PATH))
 else
 # The makefiles that are included set LOCAL_PATH to their own directory
 MSM8974_COMMON_PATH := $(LOCAL_PATH)
+include $(MSM8974_COMMON_PATH)/camera/Android.mk
 include $(MSM8974_COMMON_PATH)/rootdir/Android.mk
 include $(MSM8974_COMMON_PATH)/wifi/Android.mk
 

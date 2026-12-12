@@ -72,6 +72,8 @@ int32_t mm_stream_reg_buf(mm_stream_t * my_obj);
 int32_t mm_stream_buf_done(mm_stream_t * my_obj,
                            mm_camera_buf_def_t *frame);
 int32_t mm_stream_calc_offset(mm_stream_t *my_obj);
+int32_t mm_stream_calc_offset_video(cam_dimension_t *dim,
+                                    cam_stream_buf_plane_info_t *buf_planes);
 
 /* state machine function declare */
 int32_t mm_stream_fsm_inited(mm_stream_t * my_obj,
@@ -1652,6 +1654,12 @@ int32_t mm_stream_calc_offset_preview(cam_format_t fmt,
 {
     int32_t rc = 0;
     int stride = 0, scanline = 0;
+
+#if defined(CAMERA_GRALLOC_MINIGBM) && defined(VENUS_PRESENT)
+    /* minigbm lays out every camera NV12 buffer as the Venus NV12 */
+    if (fmt == CAM_FORMAT_YUV_420_NV12)
+        return mm_stream_calc_offset_video(dim, buf_planes);
+#endif
 
     switch (fmt) {
     case CAM_FORMAT_YUV_420_NV12:

@@ -46,6 +46,18 @@ LOCAL_HEADER_LIBRARIES += camera_common_headers
 LOCAL_MODULE_TAGS := optional
 LOCAL_PROPRIETARY_MODULE := true
 
+ifeq ($(TARGET_PANTECH_MAINLINE),true)
+# Mainline kernel: the camera uapi of the msm-3.4 kernel in place of the
+# headers of the kernel, which has none, and minigbm buffers
+LOCAL_HEADER_LIBRARIES := msm8974_camera_kernel_headers \
+        $(filter-out msm8974_camera_kernel_headers generated_kernel_headers,$(LOCAL_HEADER_LIBRARIES))
+LOCAL_CFLAGS += -DCAMERA_GRALLOC_MINIGBM
+LOCAL_C_INCLUDES += external/minigbm/cros_gralloc
+# The provider may come up before mm-qcamera-daemon has subscribed to
+# msm-config, and the kernel fails the open with EIO until then: give the
+# daemon 5 s
+LOCAL_CFLAGS += -DMM_CAMERA_DEV_OPEN_TRIES=125 -DMM_CAMERA_DEV_OPEN_RETRY_SLEEP=40
+endif
 include $(BUILD_SHARED_LIBRARY)
 
 include $(CLEAR_VARS)

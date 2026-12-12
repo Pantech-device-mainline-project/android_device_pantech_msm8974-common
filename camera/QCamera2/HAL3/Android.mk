@@ -54,4 +54,18 @@ LOCAL_MODULE_TAGS := optional
 LOCAL_MODULE_RELATIVE_PATH := hw
 LOCAL_PROPRIETARY_MODULE := true
 
+ifeq ($(TARGET_PANTECH_MAINLINE),true)
+# Mainline kernel: the camera uapi of the msm-3.4 kernel in place of the
+# headers of the kernel, which has none, and minigbm buffers
+LOCAL_HEADER_LIBRARIES := msm8974_camera_kernel_headers \
+        $(filter-out msm8974_camera_kernel_headers generated_kernel_headers,$(LOCAL_HEADER_LIBRARIES))
+LOCAL_CFLAGS += -DCAMERA_GRALLOC_MINIGBM
+LOCAL_C_INCLUDES += external/minigbm/cros_gralloc
+# The HAL runs in the vendor camera provider: CameraMetadata comes from
+# the camera.common helper instead of the platform libcamera_client, as
+# on ef71
+LOCAL_SHARED_LIBRARIES := $(filter-out libcamera_client,$(LOCAL_SHARED_LIBRARIES))
+LOCAL_STATIC_LIBRARIES += android.hardware.camera.common@1.0-helper
+LOCAL_CFLAGS += -DCAMERA_METADATA_HELPER
+endif
 include $(BUILD_SHARED_LIBRARY)
