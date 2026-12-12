@@ -29,6 +29,14 @@ LOCAL_SHARED_LIBRARIES := libdl libcutils liblog libqomx_core
 LOCAL_MODULE_TAGS := optional
 LOCAL_PROPRIETARY_MODULE := true
 
+ifeq ($(TARGET_PANTECH_MAINLINE),true)
+# Mainline kernel: the camera uapi of the msm-3.4 kernel in place of the
+# headers of the kernel, which has none, and minigbm buffers
+LOCAL_HEADER_LIBRARIES := msm8974_camera_kernel_headers \
+        $(filter-out msm8974_camera_kernel_headers generated_kernel_headers,$(LOCAL_HEADER_LIBRARIES))
+LOCAL_CFLAGS += -DCAMERA_GRALLOC_MINIGBM
+LOCAL_C_INCLUDES += external/minigbm/cros_gralloc
+endif
 include $(BUILD_SHARED_LIBRARY)
 
 LOCAL_PATH := $(OLD_LOCAL_PATH)

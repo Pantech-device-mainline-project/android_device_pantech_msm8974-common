@@ -1,0 +1,10 @@
+// The kernel interfaces the camera HAL and the sensor libraries build
+// against on the mainline kernel, whose own headers carry neither the
+// camera_v2 uapi nor the msm-3.4 ION one: the uapi headers of the
+// lineage-21.0 msm8974 kernel (headers_install), which the camera_v2
+// port of the mainline kernel keeps byte for byte.
+cc_library_headers {
+    name: "msm8974_camera_kernel_headers",
+    vendor: true,
+    export_include_dirs: ["."],
+}

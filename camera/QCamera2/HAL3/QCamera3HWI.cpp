@@ -33,14 +33,18 @@
 #define __STDC_LIMIT_MACROS
 #include <cutils/properties.h>
 #include <hardware/camera3.h>
+#ifdef CAMERA_METADATA_HELPER
+#include <CameraMetadata.h>
+#else
 #include <camera/CameraMetadata.h>
+#endif
 #include <stdlib.h>
 #include <fcntl.h>
 #include <stdint.h>
 #include <log/log.h>
 #include <utils/Errors.h>
 #include <sync/sync.h>
-#include <gralloc_priv.h>
+#include "QCamera3GrallocHandle.h"
 #include "../util/QCameraFlash.h"
 #include "QCamera3HWI.h"
 #include "QCamera3Mem.h"
@@ -802,7 +806,7 @@ int QCamera3HardwareInterface::configureStreams(
            switch (newStream->format) {
            case HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED :
               {
-                 if (stream_usage & private_handle_t::PRIV_FLAGS_VIDEO_ENCODER) {
+                 if (stream_usage & QCAMERA3_USAGE_VIDEO_ENCODER) {
                     stream_config_info.type[i] = CAM_STREAM_TYPE_VIDEO;
                  } else {
                     stream_config_info.type[i] = CAM_STREAM_TYPE_PREVIEW;

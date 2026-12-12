@@ -6,6 +6,14 @@ LOCAL_PATH := $(call my-dir)
 
 PANTECH_CAMERA_SENSORS := imx135 imx214 s5k6b2yx
 
+# The mainline kernel has no camera uapi of its own: build against the
+# msm-3.4 one
+ifeq ($(TARGET_PANTECH_MAINLINE),true)
+PANTECH_CAMERA_KERNEL_HEADERS := msm8974_camera_kernel_headers
+else
+PANTECH_CAMERA_KERNEL_HEADERS := generated_kernel_headers
+endif
+
 define pantech-camera-sensor
 include $$(CLEAR_VARS)
 LOCAL_MODULE := libmmcamera_$(1)
@@ -14,7 +22,7 @@ LOCAL_SRC_FILES := \
     $(1)/$(1)_exposure.c \
     $(1)/data/$(TARGET_DEVICE)/$(1)_lib.c
 LOCAL_C_INCLUDES := $$(LOCAL_PATH)/include
-LOCAL_HEADER_LIBRARIES := generated_kernel_headers
+LOCAL_HEADER_LIBRARIES := $(PANTECH_CAMERA_KERNEL_HEADERS)
 LOCAL_SHARED_LIBRARIES := libdl liblog
 LOCAL_CXX_STL := none
 LOCAL_CFLAGS := -Wall -Werror -fvisibility=hidden

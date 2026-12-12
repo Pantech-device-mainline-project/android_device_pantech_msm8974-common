@@ -36,7 +36,7 @@
 #include <string.h>
 #include <hardware/camera3.h>
 #include <system/camera_metadata.h>
-#include <gralloc_priv.h>
+#include "QCamera3GrallocHandle.h"
 #include <log/log.h>
 #include <utils/Errors.h>
 #include <cutils/properties.h>
@@ -508,14 +508,14 @@ int32_t QCamera3RegularChannel::initialize()
         if (mStreamType ==  CAM_STREAM_TYPE_VIDEO) {
             streamFormat = CAM_FORMAT_YUV_420_NV12;
         } else if (mStreamType == CAM_STREAM_TYPE_PREVIEW) {
-            streamFormat = CAM_FORMAT_YUV_420_NV21;
+            streamFormat = CAM_GRALLOC_YUV_FORMAT;
         } else {
             //TODO: Add a new flag in libgralloc for ZSL buffers, and its size needs
             // to be properly aligned and padded.
-            streamFormat = CAM_FORMAT_YUV_420_NV21;
+            streamFormat = CAM_GRALLOC_YUV_FORMAT;
         }
     } else if(mCamera3Stream->format == HAL_PIXEL_FORMAT_YCbCr_420_888) {
-         streamFormat = CAM_FORMAT_YUV_420_NV21;
+         streamFormat = CAM_GRALLOC_YUV_FORMAT;
     } else if (mCamera3Stream->format == HAL_PIXEL_FORMAT_RAW_OPAQUE ||
             mCamera3Stream->format == HAL_PIXEL_FORMAT_RAW16) {
         // Bayer pattern doesn't matter here.
@@ -1024,7 +1024,7 @@ void QCamera3PicChannel::jpegEvtHandle(jpeg_job_status_t status,
         jpegBufferHandle =
             (buffer_handle_t *)obj->mMemory.getBufferHandle(obj->mCurrentBufIndex);
 
-        maxJpegSize = ((private_handle_t*)(*jpegBufferHandle))->width;
+        maxJpegSize = grallocHandleWidth(*jpegBufferHandle);
         if (maxJpegSize > obj->mMemory.getSize(obj->mCurrentBufIndex)) {
             maxJpegSize = obj->mMemory.getSize(obj->mCurrentBufIndex);
         }

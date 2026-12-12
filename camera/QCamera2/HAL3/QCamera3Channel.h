@@ -44,6 +44,18 @@ extern "C" {
 
 using namespace android;
 
+/*
+ * The layout of the YUV buffers gralloc hands out. The QTI gralloc makes
+ * them NV21. minigbm allocates every camera YUV buffer as the Venus NV12
+ * (128 byte stride, Y plane of 32 line multiples), which is what the
+ * stack lays NV12 out as on such builds (mm_stream_calc_offset_preview).
+ */
+#ifdef CAMERA_GRALLOC_MINIGBM
+#define CAM_GRALLOC_YUV_FORMAT CAM_FORMAT_YUV_420_NV12
+#else
+#define CAM_GRALLOC_YUV_FORMAT CAM_FORMAT_YUV_420_NV21
+#endif
+
 namespace qcamera {
 
 typedef void (*channel_cb_routine)(mm_camera_super_buf_t *metadata,
