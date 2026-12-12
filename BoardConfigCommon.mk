@@ -122,6 +122,13 @@ BOARD_ROOT_EXTRA_FOLDERS := persist
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
 
+# Camera: the hammerhead camera blobs predate the current runtime
+USE_DEVICE_SPECIFIC_CAMERA := true
+TARGET_NEEDS_PLATFORM_TEXT_RELOCATIONS := true
+TARGET_LD_SHIM_LIBS := \
+    /system/vendor/lib/libmmcamera2_sensor_modules.so|libshim_af_tune.so \
+    /system/vendor/lib/libmmcamera2_isp_modules.so|libshim_isp_dual.so
+
 # Platform
 BOARD_USES_QCOM_HARDWARE := true
 

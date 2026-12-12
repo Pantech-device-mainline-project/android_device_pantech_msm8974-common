@@ -55,6 +55,28 @@ PRODUCT_COPY_FILES += \
 OVERRIDE_TARGET_FLATTEN_APEX := true
 OVERRIDE_PRODUCT_COMPRESSED_APEX := false
 
+# Camera: the msm8974-common camera HAL (HAL3, in the vendor camera provider)
+# and the hammerhead mm-camera daemon with the Pantech sensor libraries,
+# over the camera_v2 port of the kernel
+PRODUCT_PACKAGES += \
+    android.hardware.camera.provider@2.4-impl \
+    android.hardware.camera.provider@2.4-service \
+    camera.device@3.2-impl \
+    camera.msm8974 \
+    libmmcamera_interface \
+    libmmjpeg_interface \
+    libqomx_core \
+    libmmcamera_imx214 \
+    libmmcamera_s5k6b2yx \
+    libmmcamera_rumba_sa_eeprom \
+    libshim_af_tune \
+    libshim_isp_dual \
+    libstdc++.vendor
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.camera.flash-autofocus.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.flash-autofocus.xml \
+    frameworks/native/data/etc/android.hardware.camera.front.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.front.xml
+
 # Features the device cannot back yet
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/msm8974-unavailable-features.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/msm8974-unavailable-features.xml
