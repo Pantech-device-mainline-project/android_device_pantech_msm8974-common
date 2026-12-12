@@ -51,6 +51,12 @@ on early-boot
         qcom_wcnss_pil wcn36xx btqcomsmd
     start vendor.wlan_mac
 
+# The camera daemon of the hammerhead blobs; its sockets are /data/cam_socket*
+service vendor.qcamerasvr /vendor/bin/mm-qcamera-daemon
+    class hal
+    user camera
+    group camera system inet input graphics
+
 service vendor.wlan_mac /vendor/bin/init.msm8974.wlan_mac.sh
     user root
     group root

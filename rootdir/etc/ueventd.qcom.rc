@@ -19,3 +19,10 @@ firmware_directories /vendor/firmware/
 /sys/class/leds/*         trigger          0664   system   system
 /sys/class/leds/*         delay_on         0664   system   system
 /sys/class/leds/*         delay_off        0664   system   system
+
+# Camera: the camera_v2 nodes and the ION emulation of the kernel
+/dev/video*               0660   system     camera
+/dev/media*               0660   system     camera
+/dev/v4l-subdev*          0660   system     camera
+/dev/jpeg*                0660   system     camera
+/dev/ion                  0664   system     system
