@@ -127,7 +127,8 @@ USE_DEVICE_SPECIFIC_CAMERA := true
 TARGET_NEEDS_PLATFORM_TEXT_RELOCATIONS := true
 TARGET_LD_SHIM_LIBS := \
     /system/vendor/lib/libmmcamera2_sensor_modules.so|libshim_af_tune.so \
-    /system/vendor/lib/libmmcamera2_isp_modules.so|libshim_isp_dual.so
+    /system/vendor/lib/libmmcamera2_isp_modules.so|libshim_isp_dual.so \
+    /system/vendor/lib/libmmcamera2_imglib_modules.so|libshim_faceproc.so
 
 # Platform
 BOARD_USES_QCOM_HARDWARE := true
