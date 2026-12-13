@@ -236,5 +236,15 @@ PRODUCT_PROPERTY_OVERRIDES += \
 PRODUCT_PROPERTY_OVERRIDES += \
     debug.c2.use_dmabufheaps=1
 
+# Modem: the EFS it reads through rmtfs, the files it fetches by TFTP, and
+# the tool that lists its QMI services
+PRODUCT_SOONG_NAMESPACES += \
+    hardware/mainline/qcom
+
+PRODUCT_PACKAGES += \
+    qrtr-lookup \
+    rmtfs \
+    tqftpserv
+
 # Call the proprietary setup
 $(call inherit-product-if-exists, vendor/pantech/msm8974-common/msm8974-common-vendor.mk)
