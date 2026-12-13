@@ -249,15 +249,21 @@ PRODUCT_PACKAGES += \
 # RIL: the RIL of the vendor and qmuxd, which carries its QMI to the control
 # ports of the modem (the smd_pkt devices of the kernel). libmedia_ril_msm8974
 # stands in for the libmedia.so of the system that the RIL links against.
+# netmgrd sets up the data devices (rmnet0-7 of BAM-DMUX, with the ioctls of
+# the rmnet driver of the vendor); librmnetctl_msm8974 has the symbols of the
+# rmnet_data library it links against and does not use here.
 PRODUCT_PACKAGES += \
-    libmedia_ril_msm8974
+    libmedia_ril_msm8974 \
+    librmnetctl_msm8974
 
 PRODUCT_PROPERTY_OVERRIDES += \
     vendor.rild.libpath=/vendor/lib/libril-qc-qmi-1.so \
     ro.telephony.default_network=9 \
     telephony.lteOnGsmDevice=1 \
     persist.radio.apm_sim_not_pwdn=1 \
-    ro.telephony.call_ring.multiple=0
+    ro.telephony.call_ring.multiple=0 \
+    ro.use_data_netmgrd=true \
+    persist.data.netmgrd.qos.enable=false
 
 # Call the proprietary setup
 $(call inherit-product-if-exists, vendor/pantech/msm8974-common/msm8974-common-vendor.mk)

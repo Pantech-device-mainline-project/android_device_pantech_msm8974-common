@@ -1,0 +1,20 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// netmgrd links against the librmnetctl of its time, which configures the
+// rmnet_data driver of the vendor kernels. The data channels here are the
+// BAM-DMUX devices themselves (rmnet_data_enabled is 0 in netmgr_config.xml),
+// so nothing is to be configured: this has the symbols and reports failure.
+cc_library_shared {
+    name: "librmnetctl_msm8974",
+    stem: "librmnetctl",
+    vendor: true,
+    srcs: ["librmnetctl.c"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}
