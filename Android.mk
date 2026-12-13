@@ -25,6 +25,7 @@ else
 # The makefiles that are included set LOCAL_PATH to their own directory
 MSM8974_COMMON_PATH := $(LOCAL_PATH)
 include $(MSM8974_COMMON_PATH)/camera/Android.mk
+include $(MSM8974_COMMON_PATH)/fingerprint/Android.mk
 include $(MSM8974_COMMON_PATH)/rootdir/Android.mk
 include $(MSM8974_COMMON_PATH)/wifi/Android.mk
 
