@@ -18,16 +18,32 @@
      ASM/ADM/AFE path of the ADSP into a WCD9320 (Taiko) on SLIMbus.
 
      Playback runs from MultiMedia1 (pcm 0) into SLIMBUS_0_RX and the codec
-     AIF1. The loudspeaker hangs on the class-D driver of the codec, fed by
-     interpolator RX7; as in the vendor mixer paths it plays one SLIMbus
-     port (SLIM RX1), the DSP mixes the stereo stream down to it.
+     AIF1, capture from SLIMBUS_0_TX into MultiMedia2 (pcm 1).
+
+     Outputs, as in the vendor mixer paths:
+       - loudspeaker: the class-D driver of the codec, fed by interpolator
+         RX7 from SLIM RX1; the DSP mixes the stereo stream down to it;
+       - earpiece: interpolator RX1 from SLIM RX1 into DAC1 and the EAR
+         amplifier (class H);
+       - headphones: interpolators RX1 and RX2 from SLIM RX1 and RX2 into
+         the HPHL and HPHR amplifiers (class AB).
+     RX1 serves both the earpiece and the left headphone, so the paths set
+     its digital volume.
 
      Every SLIM RX port routed to AIF1 has to feed an interpolator: the
      ports form one multi-channel group, and one that nobody drains
-     overflows. The speaker path therefore routes only SLIM RX1.
+     overflows. The mono outputs therefore route only SLIM RX1.
+
+     The microphone is the handset microphone on AMIC3 (MIC BIAS3), through
+     ADC3 and decimator DEC4 to SLIM TX7. The second input the vendor paths
+     use, ADC4, carries no usable signal here, so recording is mono. The
+     codec driver does not tell a headset from headphones yet, so there is
+     no headset microphone either. The control "SLIM TX7" is the switch of
+     the capture mixer of AIF1; the three capture mixers share the control,
+     so it carries no mixer name.
 
      q6asm-dai only takes periods and buffers in steps of 480 frames, so the
-     stream asks for such a size: tinyalsa derives the start and stop
+     streams ask for such a size: tinyalsa derives the start and stop
      thresholds from the requested size, and a period the kernel rounds up
      would leave the stop threshold below the buffer and stop the stream
      with an XRUN as soon as it starts.
@@ -36,20 +52,28 @@
      stream starts. Four periods of 20 ms leave less than one period for
      AudioFlinger to refill, the stream underruns and restarts over and over;
      eight periods ride it out.
-
-     The codec driver does not power the earpiece, the headphones or the
-     microphones yet, so only the speaker is described.
 -->
 <audiohal>
     <mixer card="0">
         <init>
             <ctl name="SLIMBUS_0_RX Audio Mixer MultiMedia1" val="0"/>
+            <ctl name="MultiMedia2 Mixer SLIMBUS_0_TX" val="0"/>
             <ctl name="SLIM RX1 MUX" val="ZERO"/>
             <ctl name="SLIM RX2 MUX" val="ZERO"/>
+            <ctl name="RX1 MIX1 INP1" val="ZERO"/>
+            <ctl name="RX2 MIX1 INP1" val="ZERO"/>
             <ctl name="RX7 MIX1 INP1" val="ZERO"/>
             <ctl name="RX7 MIX1 INP2" val="ZERO"/>
+            <ctl name="DAC1 Switch" val="0"/>
+            <ctl name="HPHL DAC Switch" val="0"/>
+            <ctl name="CLASS_H_DSM MUX" val="DSM_HPHL_RX1"/>
             <ctl name="RX7 Digital Volume" val="84"/>
             <ctl name="SPK DRV Volume" val="8"/>
+            <ctl name="HPHL Volume" val="20"/>
+            <ctl name="HPHR Volume" val="20"/>
+            <ctl name="SLIM TX7" val="0"/>
+            <ctl name="SLIM TX7 MUX" val="ZERO"/>
+            <ctl name="DEC4 Volume" val="84"/>
         </init>
     </mixer>
 
@@ -59,6 +83,16 @@
         </path>
         <path name="pcm_out_dis">
             <ctl name="SLIMBUS_0_RX Audio Mixer MultiMedia1" val="0"/>
+        </path>
+        <path name="pcm_in_en">
+            <ctl name="MultiMedia2 Mixer SLIMBUS_0_TX" val="1"/>
+            <ctl name="SLIM TX7" val="1"/>
+            <ctl name="SLIM TX7 MUX" val="DEC4"/>
+        </path>
+        <path name="pcm_in_dis">
+            <ctl name="MultiMedia2 Mixer SLIMBUS_0_TX" val="0"/>
+            <ctl name="SLIM TX7" val="0"/>
+            <ctl name="SLIM TX7 MUX" val="ZERO"/>
         </path>
     </device>
 
@@ -72,9 +106,62 @@
         </path>
     </device>
 
+    <device name="earpiece">
+        <path name="on">
+            <ctl name="SLIM RX1 MUX" val="AIF1_PB"/>
+            <ctl name="RX1 Digital Volume" val="84"/>
+            <ctl name="RX1 MIX1 INP1" val="RX1"/>
+            <ctl name="DAC1 Switch" val="1"/>
+        </path>
+        <path name="off">
+            <ctl name="DAC1 Switch" val="0"/>
+            <ctl name="RX1 MIX1 INP1" val="ZERO"/>
+        </path>
+    </device>
+
+    <device name="headphone">
+        <path name="on">
+            <ctl name="SLIM RX1 MUX" val="AIF1_PB"/>
+            <ctl name="SLIM RX2 MUX" val="AIF1_PB"/>
+            <ctl name="RX1 Digital Volume" val="78"/>
+            <ctl name="RX2 Digital Volume" val="78"/>
+            <ctl name="RX1 MIX1 INP1" val="RX1"/>
+            <ctl name="RX2 MIX1 INP1" val="RX2"/>
+            <ctl name="HPHL DAC Switch" val="1"/>
+        </path>
+        <path name="off">
+            <ctl name="HPHL DAC Switch" val="0"/>
+            <ctl name="RX1 MIX1 INP1" val="ZERO"/>
+            <ctl name="RX2 MIX1 INP1" val="ZERO"/>
+            <ctl name="SLIM RX2 MUX" val="ZERO"/>
+        </path>
+    </device>
+
+    <!-- Handset microphone on AMIC3, biased by MIC BIAS3 -->
+    <device name="mic">
+        <path name="on">
+            <ctl name="DEC4 MUX" val="ADC3"/>
+            <ctl name="ADC3 Volume" val="16"/>
+        </path>
+    </device>
+
+    <!-- The camcorder records from the handset microphone as well -->
+    <device name="back mic">
+        <path name="on">
+            <ctl name="DEC4 MUX" val="ADC3"/>
+            <ctl name="ADC3 Volume" val="16"/>
+        </path>
+    </device>
+
     <stream type="pcm" dir="out" card="0" device="0"
             rate="48000" period_size="960" period_count="8">
         <enable path="pcm_out_en"/>
         <disable path="pcm_out_dis"/>
+    </stream>
+
+    <stream type="pcm" dir="in" card="0" device="1"
+            rate="48000" period_size="960" period_count="8">
+        <enable path="pcm_in_en"/>
+        <disable path="pcm_in_dis"/>
     </stream>
 </audiohal>
