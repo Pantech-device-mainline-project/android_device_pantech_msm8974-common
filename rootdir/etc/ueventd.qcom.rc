@@ -34,3 +34,6 @@ firmware_directories /vendor/firmware/
 /dev/smdcntl*             0660   radio      radio
 /dev/smdcnt_rev*          0660   radio      radio
 /dev/smd22                0660   radio      radio
+
+# The fingerprint sensor
+/dev/fpc1080              0660   system     system

@@ -1,0 +1,33 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// The matching engine of the fingerprint sensor (libfpc1080_jni.so) was made
+// to be loaded by an application and links against libnativehelper.so and
+// libjnigraphics.so of the system, which a vendor process cannot load. The
+// fingerprint HAL only calls the functions of the engine that take the
+// frames of a swipe, and those use nothing of either library: of
+// libnativehelper.so the engine imports no symbol at all, and of
+// libjnigraphics.so the three functions that the entry points for the
+// application of the vendor call for the bitmap they draw the swipe into.
+// These two take their place in /vendor/lib.
+cc_library_shared {
+    name: "libnativehelper_fpc1080_msm8974",
+    stem: "libnativehelper",
+    vendor: true,
+    srcs: ["empty.c"],
+}
+
+cc_library_shared {
+    name: "libjnigraphics_fpc1080_msm8974",
+    stem: "libjnigraphics",
+    vendor: true,
+    srcs: ["bitmap.c"],
+    shared_libs: ["liblog"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}
