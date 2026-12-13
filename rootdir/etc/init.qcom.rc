@@ -30,6 +30,14 @@ on late-fs
 on post-fs-data
     mkdir /data/vendor 0771 root system
 
+    # tqftpserv
+    mkdir /data/vendor/tmp 0771 root system
+    mkdir /data/vendor/tmp/tqftpserv 0771 root system
+    mkdir /data/vendor/readonly 0771 root system
+    mkdir /data/vendor/readonly/firmware 0771 root system
+    mkdir /data/vendor/readonly/firmware/image 0771 root system
+    mkdir /data/vendor/readwrite 0771 root system
+
     # Wi-Fi
     mkdir /data/vendor/wifi 0770 wifi wifi
     mkdir /data/vendor/wifi/sockets 0770 wifi wifi
@@ -48,8 +56,31 @@ on boot
 # are modules: load them once the partitions are mounted
 on early-boot
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules \
-        qcom_wcnss_pil wcn36xx btqcomsmd qrtr-smd slim-qcom-ngd-ctrl qcom_q6v5_pas
+        qcom_wcnss_pil wcn36xx btqcomsmd qrtr-smd slim-qcom-ngd-ctrl qcom_q6v5_pas \
+        qcom_q6v5_mss qcom_bam_dmux
     start vendor.wlan_mac
+    start vendor.tqftpserv
+    start vendor.rmtfs
+
+on shutdown
+    stop vendor.rmtfs
+
+# Modem: rmtfs serves the EFS partitions to it and starts it once it can.
+# The modem writes its EFS back to the partitions, as on the stock kernel.
+service vendor.rmtfs /vendor/bin/rmtfs -o /dev/block/by-name -P -s
+    class core
+    user root
+    group system
+    stdio_to_kmsg
+    disabled
+
+# The files the modem fetches by TFTP
+service vendor.tqftpserv /vendor/bin/tqftpserv
+    class core
+    user root
+    group system
+    stdio_to_kmsg
+    disabled
 
 # The camera daemon of the hammerhead blobs; its sockets are /data/cam_socket*
 service vendor.qcamerasvr /vendor/bin/mm-qcamera-daemon
