@@ -34,13 +34,19 @@
      ports form one multi-channel group, and one that nobody drains
      overflows. The mono outputs therefore route only SLIM RX1.
 
-     The microphone is the handset microphone on AMIC3 (MIC BIAS3), through
-     ADC3 and decimator DEC4 to SLIM TX7. The second input the vendor paths
-     use, ADC4, carries no usable signal here, so recording is mono. The
-     codec driver does not tell a headset from headphones yet, so there is
-     no headset microphone either. The control "SLIM TX7" is the switch of
-     the capture mixer of AIF1; the three capture mixers share the control,
-     so it carries no mixer name.
+     Recording is mono, on SLIM TX7:
+       - the handset microphone on AMIC3 (MIC BIAS3), through ADC3 and
+         decimator DEC4;
+       - the microphone of a headset on AMIC2 (MIC BIAS2), through ADC2 and
+         decimator DEC5.
+     Each decimator only reaches its own ADC, so the microphone is chosen
+     with "SLIM TX7 MUX". The input device paths own that mux: TinyHAL
+     applies them only when the input device changes, so the stream paths
+     must leave it alone, or every recording after the first would read a
+     disconnected port. The stream switches the port with "SLIM TX7", the
+     switch of the capture mixer of AIF1 (the three capture mixers share
+     the control, so it carries no mixer name). The second input the vendor
+     paths use, ADC4, carries no usable signal here.
 
      q6asm-dai only takes periods and buffers in steps of 480 frames, so the
      streams ask for such a size: tinyalsa derives the start and stop
@@ -74,6 +80,7 @@
             <ctl name="SLIM TX7" val="0"/>
             <ctl name="SLIM TX7 MUX" val="ZERO"/>
             <ctl name="DEC4 Volume" val="84"/>
+            <ctl name="DEC5 Volume" val="84"/>
         </init>
     </mixer>
 
@@ -87,12 +94,10 @@
         <path name="pcm_in_en">
             <ctl name="MultiMedia2 Mixer SLIMBUS_0_TX" val="1"/>
             <ctl name="SLIM TX7" val="1"/>
-            <ctl name="SLIM TX7 MUX" val="DEC4"/>
         </path>
         <path name="pcm_in_dis">
             <ctl name="MultiMedia2 Mixer SLIMBUS_0_TX" val="0"/>
             <ctl name="SLIM TX7" val="0"/>
-            <ctl name="SLIM TX7 MUX" val="ZERO"/>
         </path>
     </device>
 
@@ -137,9 +142,29 @@
         </path>
     </device>
 
+    <!-- A headset plays like headphones -->
+    <device name="headset">
+        <path name="on">
+            <ctl name="SLIM RX1 MUX" val="AIF1_PB"/>
+            <ctl name="SLIM RX2 MUX" val="AIF1_PB"/>
+            <ctl name="RX1 Digital Volume" val="78"/>
+            <ctl name="RX2 Digital Volume" val="78"/>
+            <ctl name="RX1 MIX1 INP1" val="RX1"/>
+            <ctl name="RX2 MIX1 INP1" val="RX2"/>
+            <ctl name="HPHL DAC Switch" val="1"/>
+        </path>
+        <path name="off">
+            <ctl name="HPHL DAC Switch" val="0"/>
+            <ctl name="RX1 MIX1 INP1" val="ZERO"/>
+            <ctl name="RX2 MIX1 INP1" val="ZERO"/>
+            <ctl name="SLIM RX2 MUX" val="ZERO"/>
+        </path>
+    </device>
+
     <!-- Handset microphone on AMIC3, biased by MIC BIAS3 -->
     <device name="mic">
         <path name="on">
+            <ctl name="SLIM TX7 MUX" val="DEC4"/>
             <ctl name="DEC4 MUX" val="ADC3"/>
             <ctl name="ADC3 Volume" val="16"/>
         </path>
@@ -148,8 +173,18 @@
     <!-- The camcorder records from the handset microphone as well -->
     <device name="back mic">
         <path name="on">
+            <ctl name="SLIM TX7 MUX" val="DEC4"/>
             <ctl name="DEC4 MUX" val="ADC3"/>
             <ctl name="ADC3 Volume" val="16"/>
+        </path>
+    </device>
+
+    <!-- Headset microphone on AMIC2, biased by MIC BIAS2 -->
+    <device name="headset_in">
+        <path name="on">
+            <ctl name="SLIM TX7 MUX" val="DEC5"/>
+            <ctl name="DEC5 MUX" val="ADC2"/>
+            <ctl name="ADC2 Volume" val="13"/>
         </path>
     </device>
 
