@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+
+     TinyHAL configuration for the Pantech MSM8974 devices on the mainline kernel: the Q6
+     ASM/ADM/AFE path of the ADSP into a WCD9320 (Taiko) on SLIMbus.
+
+     Playback runs from MultiMedia1 (pcm 0) into SLIMBUS_0_RX and the codec
+     AIF1. The loudspeaker hangs on the class-D driver of the codec, fed by
+     interpolator RX7; as in the vendor mixer paths it plays one SLIMbus
+     port (SLIM RX1), the DSP mixes the stereo stream down to it.
+
+     Every SLIM RX port routed to AIF1 has to feed an interpolator: the
+     ports form one multi-channel group, and one that nobody drains
+     overflows. The speaker path therefore routes only SLIM RX1.
+
+     q6asm-dai only takes periods and buffers in steps of 480 frames, so the
+     stream asks for such a size: tinyalsa derives the start and stop
+     thresholds from the requested size, and a period the kernel rounds up
+     would leave the stop threshold below the buffer and stop the stream
+     with an XRUN as soon as it starts.
+
+     The ADSP of the MSM8974 takes about 66 ms of audio at once when a
+     stream starts. Four periods of 20 ms leave less than one period for
+     AudioFlinger to refill, the stream underruns and restarts over and over;
+     eight periods ride it out.
+
+     The codec driver does not power the earpiece, the headphones or the
+     microphones yet, so only the speaker is described.
+-->
+<audiohal>
+    <mixer card="0">
+        <init>
+            <ctl name="SLIMBUS_0_RX Audio Mixer MultiMedia1" val="0"/>
+            <ctl name="SLIM RX1 MUX" val="ZERO"/>
+            <ctl name="SLIM RX2 MUX" val="ZERO"/>
+            <ctl name="RX7 MIX1 INP1" val="ZERO"/>
+            <ctl name="RX7 MIX1 INP2" val="ZERO"/>
+            <ctl name="RX7 Digital Volume" val="84"/>
+            <ctl name="SPK DRV Volume" val="8"/>
+        </init>
+    </mixer>
+
+    <device name="global">
+        <path name="pcm_out_en">
+            <ctl name="SLIMBUS_0_RX Audio Mixer MultiMedia1" val="1"/>
+        </path>
+        <path name="pcm_out_dis">
+            <ctl name="SLIMBUS_0_RX Audio Mixer MultiMedia1" val="0"/>
+        </path>
+    </device>
+
+    <device name="speaker">
+        <path name="on">
+            <ctl name="SLIM RX1 MUX" val="AIF1_PB"/>
+            <ctl name="RX7 MIX1 INP1" val="RX1"/>
+        </path>
+        <path name="off">
+            <ctl name="RX7 MIX1 INP1" val="ZERO"/>
+        </path>
+    </device>
+
+    <stream type="pcm" dir="out" card="0" device="0"
+            rate="48000" period_size="960" period_count="8">
+        <enable path="pcm_out_en"/>
+        <disable path="pcm_out_dis"/>
+    </stream>
+</audiohal>

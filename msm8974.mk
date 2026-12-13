@@ -83,23 +83,32 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/msm8974-unavailable-features.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/msm8974-unavailable-features.xml
 
-# Audio: no sound card on the mainline kernel yet; the stub primary HAL of
-# AOSP takes the place of one so that audioserver and the framework come up
+# Audio: TinyHAL plays through the Q6 front end MultiMedia1 of the ADSP into
+# the WCD9320 on SLIMbus; audio.msm8974.xml holds its mixer paths. Only the
+# loudspeaker so far, the software effects of AOSP
+PRODUCT_SOONG_NAMESPACES += \
+    external/tinyhal
+
 PRODUCT_PACKAGES += \
     android.hardware.audio@7.0-impl \
     android.hardware.audio.effect@7.0-impl \
     android.hardware.audio.service \
-    audio.primary.default \
-    audio.r_submix.default
+    audio.primary.tinyhal \
+    audio.r_submix.default \
+    libaudioroute \
+    libaudio-resampler
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.hardware.audio.primary=tinyhal
 
 PRODUCT_COPY_FILES += \
     frameworks/av/media/libeffects/data/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml \
-    frameworks/av/services/audiopolicy/config/audio_policy_configuration_generic.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
-    frameworks/av/services/audiopolicy/config/primary_audio_policy_configuration_7_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml \
+    $(LOCAL_PATH)/audio/audio.msm8974.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio.msm8974.xml \
+    $(LOCAL_PATH)/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
+    $(LOCAL_PATH)/audio/primary_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
-    frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
-    frameworks/av/services/audiopolicy/config/surround_sound_configuration_5_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/surround_sound_configuration_5_0.xml
+    frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
 
 # Bluetooth: the AOSP Linux HAL drives the WCN3680 through the btqcomsmd
 # hci0, whose public address bdaddr sets from the serial number
