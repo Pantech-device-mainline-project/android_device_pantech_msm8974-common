@@ -30,6 +30,16 @@ on late-fs
 on post-fs-data
     mkdir /data/vendor 0771 root system
 
+    # qmuxd
+    mkdir /dev/socket/qmux_radio 0770 radio radio
+    chmod 2770 /dev/socket/qmux_radio
+    mkdir /dev/socket/qmux_audio 0770 media audio
+    chmod 2770 /dev/socket/qmux_audio
+    mkdir /dev/socket/qmux_bluetooth 0770 bluetooth bluetooth
+    chmod 2770 /dev/socket/qmux_bluetooth
+    mkdir /dev/socket/qmux_gps 0770 gps gps
+    chmod 2770 /dev/socket/qmux_gps
+
     # tqftpserv
     mkdir /data/vendor/tmp 0771 root system
     mkdir /data/vendor/tmp/tqftpserv 0771 root system
@@ -57,10 +67,15 @@ on boot
 on early-boot
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules \
         qcom_wcnss_pil wcn36xx btqcomsmd qrtr-smd slim-qcom-ngd-ctrl qcom_q6v5_pas \
-        qcom_q6v5_mss qcom_bam_dmux
+        qcom_q6v5_mss qcom_bam_dmux qcom_smd_pkt
     start vendor.wlan_mac
     start vendor.tqftpserv
     start vendor.rmtfs
+
+    # qmuxd gives up on the control ports it cannot open: start it once the
+    # modem is up and they are there
+    wait /dev/smdcntl0 10
+    start vendor.qmuxd
 
 on shutdown
     stop vendor.rmtfs
@@ -72,6 +87,13 @@ service vendor.rmtfs /vendor/bin/rmtfs -o /dev/block/by-name -P -s
     user root
     group system
     stdio_to_kmsg
+    disabled
+
+# The QMI multiplexer of the vendor: the RIL reaches the modem through it
+service vendor.qmuxd /vendor/bin/qmuxd
+    class main
+    user radio
+    group radio audio bluetooth gps oem_2950
     disabled
 
 # The files the modem fetches by TFTP

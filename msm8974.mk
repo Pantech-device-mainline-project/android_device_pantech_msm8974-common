@@ -223,5 +223,18 @@ PRODUCT_PACKAGES += \
     rmtfs \
     tqftpserv
 
+# RIL: the RIL of the vendor and qmuxd, which carries its QMI to the control
+# ports of the modem (the smd_pkt devices of the kernel). libmedia_ril_msm8974
+# stands in for the libmedia.so of the system that the RIL links against.
+PRODUCT_PACKAGES += \
+    libmedia_ril_msm8974
+
+PRODUCT_PROPERTY_OVERRIDES += \
+    vendor.rild.libpath=/vendor/lib/libril-qc-qmi-1.so \
+    ro.telephony.default_network=9 \
+    telephony.lteOnGsmDevice=1 \
+    persist.radio.apm_sim_not_pwdn=1 \
+    ro.telephony.call_ring.multiple=0
+
 # Call the proprietary setup
 $(call inherit-product-if-exists, vendor/pantech/msm8974-common/msm8974-common-vendor.mk)

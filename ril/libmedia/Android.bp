@@ -1,0 +1,23 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// The RIL of the vendor (libril-qc-qmi-1.so) links against libmedia.so of
+// the system for three functions of AudioSystem. A vendor process cannot
+// load that library; this one takes its place in /vendor/lib.
+cc_library_shared {
+    name: "libmedia_ril_msm8974",
+    stem: "libmedia",
+    vendor: true,
+    srcs: ["AudioSystem.cpp"],
+    shared_libs: [
+        "liblog",
+        "libutils",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}
