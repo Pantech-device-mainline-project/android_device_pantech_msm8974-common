@@ -49,7 +49,7 @@ on boot
 # are modules: load them once the partitions are mounted
 on early-boot
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules \
-        qcom_wcnss_pil wcn36xx btqcomsmd qcom_q6v5_pas
+        qcom_wcnss_pil wcn36xx btqcomsmd qrtr-smd slim-qcom-ngd-ctrl qcom_q6v5_pas
     start vendor.wlan_mac
 
 # The camera daemon of the hammerhead blobs; its sockets are /data/cam_socket*
