@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
      The primary module of the Pantech MSM8974 devices: loudspeaker, earpiece, wired headphones
-     and the handset microphone. The codec driver reports every plug as
-     headphones, so there is no wired headset (with its microphone) yet.
+     or headset, the handset microphone and the microphone of a headset.
 -->
 <module name="primary" halVersion="2.0">
     <attachedDevices>
@@ -40,9 +39,16 @@
                      samplingRates="48000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
         </devicePort>
+        <devicePort tagName="Wired Headset" type="AUDIO_DEVICE_OUT_WIRED_HEADSET" role="sink">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="48000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </devicePort>
         <devicePort tagName="Built-In Mic" type="AUDIO_DEVICE_IN_BUILTIN_MIC" role="source">
         </devicePort>
         <devicePort tagName="Built-In Back Mic" type="AUDIO_DEVICE_IN_BACK_MIC" role="source">
+        </devicePort>
+        <devicePort tagName="Wired Headset Mic" type="AUDIO_DEVICE_IN_WIRED_HEADSET" role="source">
         </devicePort>
     </devicePorts>
     <routes>
@@ -52,7 +58,9 @@
                sources="primary output"/>
         <route type="mix" sink="Wired Headphones"
                sources="primary output"/>
+        <route type="mix" sink="Wired Headset"
+               sources="primary output"/>
         <route type="mix" sink="primary input"
-               sources="Built-In Mic,Built-In Back Mic"/>
+               sources="Built-In Mic,Built-In Back Mic,Wired Headset Mic"/>
     </routes>
 </module>
