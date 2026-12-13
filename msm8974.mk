@@ -223,6 +223,19 @@ PRODUCT_PACKAGES += \
     rmtfs \
     tqftpserv
 
+# Fingerprint: the sensor (FPC1080) is in the back cover that is sold with it.
+# The HAL of msm8974-common reads the frames of a swipe from /dev/fpc1080 and
+# has the engine of the vendor match them; the two libraries stand in for the
+# ones of the system that the engine links against.
+PRODUCT_PACKAGES += \
+    android.hardware.biometrics.fingerprint@2.1-service \
+    fingerprint.msm8974 \
+    libjnigraphics_fpc1080_msm8974 \
+    libnativehelper_fpc1080_msm8974
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.fingerprint.xml
+
 # RIL: the RIL of the vendor and qmuxd, which carries its QMI to the control
 # ports of the modem (the smd_pkt devices of the kernel). libmedia_ril_msm8974
 # stands in for the libmedia.so of the system that the RIL links against.
