@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The primary module of the Pantech MSM8974 devices: only the loudspeaker so far -->
+<!--
+     The primary module of the Pantech MSM8974 devices: loudspeaker, earpiece, wired headphones
+     and the handset microphone. The codec driver reports every plug as
+     headphones, so there is no wired headset (with its microphone) yet.
+-->
 <module name="primary" halVersion="2.0">
     <attachedDevices>
+        <item>Earpiece</item>
         <item>Speaker</item>
+        <item>Built-In Mic</item>
+        <item>Built-In Back Mic</item>
     </attachedDevices>
     <defaultOutputDevice>Speaker</defaultOutputDevice>
     <mixPorts>
@@ -11,16 +18,41 @@
                      samplingRates="48000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
         </mixPort>
+        <mixPort name="primary input" role="sink">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="48000"
+                     channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+        </mixPort>
     </mixPorts>
     <devicePorts>
+        <devicePort tagName="Earpiece" type="AUDIO_DEVICE_OUT_EARPIECE" role="sink">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="48000"
+                     channelMasks="AUDIO_CHANNEL_OUT_MONO"/>
+        </devicePort>
         <devicePort tagName="Speaker" type="AUDIO_DEVICE_OUT_SPEAKER" role="sink">
             <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
                      samplingRates="48000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
         </devicePort>
+        <devicePort tagName="Wired Headphones" type="AUDIO_DEVICE_OUT_WIRED_HEADPHONE" role="sink">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="48000"
+                     channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </devicePort>
+        <devicePort tagName="Built-In Mic" type="AUDIO_DEVICE_IN_BUILTIN_MIC" role="source">
+        </devicePort>
+        <devicePort tagName="Built-In Back Mic" type="AUDIO_DEVICE_IN_BACK_MIC" role="source">
+        </devicePort>
     </devicePorts>
     <routes>
+        <route type="mix" sink="Earpiece"
+               sources="primary output"/>
         <route type="mix" sink="Speaker"
                sources="primary output"/>
+        <route type="mix" sink="Wired Headphones"
+               sources="primary output"/>
+        <route type="mix" sink="primary input"
+               sources="Built-In Mic,Built-In Back Mic"/>
     </routes>
 </module>
