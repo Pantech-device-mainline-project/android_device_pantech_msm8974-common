@@ -1,0 +1,2 @@
+# The T-DMB app (device/pantech/msm8974-common/dmb)
+user=_app seinfo=platform name=com.android.dmb domain=tdmb_app type=app_data_file levelFrom=all
