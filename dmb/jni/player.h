@@ -15,6 +15,7 @@
 #include <atomic>
 #include <string>
 
+#include "cas.h"
 #include "h264.h"
 #include "tsdemux.h"
 #include "tuner.h"
@@ -81,6 +82,9 @@ public:
 	void onPcr(int64_t us) override;
 	void onEsConfig(EsKind kind, const EsDesc &es) override;
 	void onAccessUnit(EsKind kind, const uint8_t *p, size_t n, int64_t ptsUs, bool rap) override;
+	bool onTsPacket(uint8_t *pkt) override;
+	void onCatSection(const uint8_t *p, size_t n) override;
+	void onPmtSection(const uint8_t *p, size_t n) override;
 	/* PcmSink */
 	void pcm(const int16_t *s, size_t bytes, int sampleRate, int channels) override;
 
@@ -94,6 +98,7 @@ private:
 	int type_;
 	Pacer *pacer_;
 	TsDemux demux_;
+	TsCas cas_;
 	MpaFramer framer_;
 
 	/* video */

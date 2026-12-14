@@ -32,6 +32,11 @@ public:
 	virtual void onEsConfig(EsKind kind, const EsDesc &es) = 0;
 	/* One access unit of the selected audio or video stream. ptsUs < 0: unknown. */
 	virtual void onAccessUnit(EsKind kind, const uint8_t *p, size_t n, int64_t ptsUs, bool rap) = 0;
+	/* Each TS packet before it is demuxed; may change it. False: drop it. */
+	virtual bool onTsPacket(uint8_t *pkt) { (void)pkt; return true; }
+	/* Each valid CAT / PMT section, for the CAS. */
+	virtual void onCatSection(const uint8_t *p, size_t n) { (void)p; (void)n; }
+	virtual void onPmtSection(const uint8_t *p, size_t n) { (void)p; (void)n; }
 };
 
 /* Extends an N-bit timestamp to 64 bits by following its wraps. */
@@ -54,7 +59,7 @@ public:
 	int packets = 0, errors = 0, ccErrors = 0, damagedAus = 0;
 
 private:
-	enum PidType { PID_NONE, PID_PAT, PID_PMT, PID_SL_PES, PID_SL_SECTION, PID_AVC_PES };
+	enum PidType { PID_NONE, PID_PAT, PID_CAT, PID_PMT, PID_SL_PES, PID_SL_SECTION, PID_AVC_PES };
 	struct Pid {
 		PidType type = PID_NONE;
 		int cc = -1;

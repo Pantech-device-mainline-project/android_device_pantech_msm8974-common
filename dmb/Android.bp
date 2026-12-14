@@ -21,6 +21,8 @@ android_app {
         "libtdmb_jni",
         "libvoAACDec",
         "libvoMP3Dec",
+        "libSmartXess",
+        "libSmartXessPort",
     ],
 
     static_libs: [

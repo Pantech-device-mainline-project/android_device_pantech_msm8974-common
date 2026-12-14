@@ -99,6 +99,22 @@ void Pipeline::onPcr(int64_t us)
 		pacer_->pcr(us);
 }
 
+/* The HD services are scrambled: see cas.h */
+bool Pipeline::onTsPacket(uint8_t *pkt)
+{
+	return cas_.packet(pkt);
+}
+
+void Pipeline::onCatSection(const uint8_t *p, size_t n)
+{
+	cas_.onCat(p, n);
+}
+
+void Pipeline::onPmtSection(const uint8_t *p, size_t n)
+{
+	cas_.onPmt(p, n);
+}
+
 void Pipeline::onEsConfig(EsKind kind, const EsDesc &es)
 {
 	if (kind == ES_VIDEO) {

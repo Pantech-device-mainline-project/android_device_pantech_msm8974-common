@@ -60,15 +60,18 @@ void TsDemux::reset()
 	pesUnwrap_.reset();
 	packets = errors = ccErrors = 0;
 	pids_[0].type = PID_PAT;
+	pids_[1].type = PID_CAT;
 }
 
 void TsDemux::push(const uint8_t *p, size_t n)
 {
-	if (pids_.empty())
+	if (pids_.empty()) {
 		pids_[0].type = PID_PAT;
+		pids_[1].type = PID_CAT;
+	}
 	carry_.insert(carry_.end(), p, p + n);
 	size_t i = 0, size = carry_.size();
-	const uint8_t *b = carry_.data();
+	uint8_t *b = carry_.data();
 	bool lost = false;
 	while (size - i >= kTsSize) {
 		/* sync_byte 0x47; after a loss, also want the next packet's sync */
@@ -80,7 +83,8 @@ void TsDemux::push(const uint8_t *p, size_t n)
 			continue;
 		}
 		lost = false;
-		packet(b + i);
+		if (l_->onTsPacket(b + i))
+			packet(b + i);
 		i += kTsSize;
 	}
 	carry_.erase(carry_.begin(), carry_.begin() + i);
@@ -181,6 +185,7 @@ void TsDemux::packet(const uint8_t *p)
 	size_t n = kTsSize - off;
 	switch (s.type) {
 	case PID_PAT:
+	case PID_CAT:
 	case PID_PMT:
 	case PID_SL_SECTION:
 		sectionData(s, d, n, pusi);
@@ -279,8 +284,11 @@ void TsDemux::section(Pid &s, const uint8_t *p, size_t n)
 		return;
 	if (s.type == PID_PAT && tid == 0x00) {
 		pat(p, n);
+	} else if (s.type == PID_CAT && tid == 0x01) {
+		l_->onCatSection(p, n);
 	} else if (s.type == PID_PMT && tid == 0x02) {
 		pmt(p, n);
+		l_->onPmtSection(p, n);
 	} else if (s.type == PID_SL_SECTION && (tid == 0x04 || tid == 0x05)) {
 		/*
 		 * 2.4.4.12 ISO_IEC_14496_section: 0x04 scene description, 0x05
@@ -328,7 +336,7 @@ void TsDemux::pmt(const uint8_t *p, size_t n)
 
 	/* forget the elementary PIDs of the old version */
 	for (auto it = pids_.begin(); it != pids_.end();) {
-		if (it->second.type != PID_PAT && it->second.type != PID_PMT)
+		if (it->second.type != PID_PAT && it->second.type != PID_CAT && it->second.type != PID_PMT)
 			it = pids_.erase(it);
 		else
 			++it;
