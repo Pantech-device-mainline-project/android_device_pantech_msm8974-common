@@ -121,6 +121,7 @@ private:
 	int rate_ = 0, channels_ = 0;
 	unsigned audioFrames_ = 0, audioAus_ = 0;
 	Bytes tmp_;
+	Bytes adts_;	/* ADTS bytes not decoded yet: a frame may span two PES */
 };
 
 class Player {

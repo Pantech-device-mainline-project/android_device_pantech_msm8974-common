@@ -195,6 +195,7 @@ void Pipeline::onEsConfig(EsKind kind, const EsDesc &es)
 bool Pipeline::openAac(int mode)
 {
 	failRun_ = 0;
+	adts_.clear();
 	aacMode_ = mode;
 	if (!dec_.open(VoDecoder::AAC)) {
 		sink_->error(ERR_AUDIO, "cannot open the AAC/BSAC decoder");
@@ -326,22 +327,37 @@ void Pipeline::audioAu(const uint8_t *p, size_t n, int64_t ptsUs)
 		/*
 		 * A PES of ADTS frames (13818-7 6.2.1: syncword 0xFFF,
 		 * aac_frame_length in bits 30..42), one at a time: the decoder
-		 * takes only part of a longer input. The PES PTS is the first
-		 * frame's; the next ones follow from the samples.
+		 * takes only part of a longer input. A frame may go on in the next
+		 * PES, so the tail is kept. The PES PTS is that of the first frame
+		 * starting in it; the others follow from the samples.
 		 */
+		size_t old = adts_.size();
+		adts_.insert(adts_.end(), p, p + n);
+		pendingPts_ = old ? -1 : ptsUs;
 		size_t off = 0;
-		while (off + 7 <= n) {
-			const uint8_t *f = p + off;
+		while (off + 7 <= adts_.size()) {
+			const uint8_t *f = adts_.data() + off;
 			if (f[0] != 0xFF || (f[1] & 0xF6) != 0xF0) {
 				off++;		/* lost sync (damaged PES): look for the next frame */
 				continue;
 			}
 			size_t len = (size_t)(f[3] & 3) << 11 | f[4] << 3 | f[5] >> 5;
-			if (len < 7 || off + len > n)
+			if (len < 7) {
+				off++;
+				continue;
+			}
+			if (off + len > adts_.size())
 				break;
+			if (old && off >= old && ptsUs >= 0) {
+				pendingPts_ = ptsUs;	/* the first frame of this PES */
+				old = 0;
+			}
 			decodeResult(dec_.decode(f, len, this, 1));
 			off += len;
 		}
+		adts_.erase(adts_.begin(), adts_.begin() + off);
+		if (adts_.size() > 8192)	/* no frame is that long: garbage */
+			adts_.clear();
 	} else if (aacMode_ == AAC_ADTS) {
 		uint8_t h[7];
 		if (!makeAdtsHeader(ascInfo_, n, h))
