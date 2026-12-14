@@ -36,6 +36,21 @@ final class Tuner {
         });
     }
 
+    /** Queues where the HD CAS client keeps its card, ahead of any start. */
+    void setCasDir(String dir) {
+        execute(() -> {
+            if (mLibraryFailed) {
+                return;
+            }
+            try {
+                TdmbNative.setCasDir(dir);
+            } catch (LinkageError e) {
+                Log.e(TAG, "libtdmb_jni is missing", e);
+                mLibraryFailed = true;
+            }
+        });
+    }
+
     // ---- The following run on the tuner thread only ----
 
     /** Opens and powers the tuner on, once. */

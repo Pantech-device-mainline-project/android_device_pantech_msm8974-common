@@ -21,6 +21,12 @@ class TsCas {
 public:
 	~TsCas();
 
+	/*
+	 * Where the client keeps the card (default /data/.cas, which only root
+	 * can create): the app gives its own files directory. Before any start.
+	 */
+	static void setStorage(const char *dir);
+
 	/* A CAT / PMT section (CRC included) each time one is received. */
 	void onCat(const uint8_t *sec, size_t n);
 	void onPmt(const uint8_t *sec, size_t n);
@@ -33,6 +39,8 @@ public:
 
 private:
 	bool init();
+	bool redirectStorage();
+	static int storagePath(char *buf, unsigned *len, unsigned size);
 	int send(int type, const std::vector<uint8_t> &data);
 	static void notify(uint16_t msg, uint8_t *data, uint16_t len);
 

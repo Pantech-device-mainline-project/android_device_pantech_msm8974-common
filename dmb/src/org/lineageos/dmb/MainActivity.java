@@ -131,6 +131,7 @@ public class MainActivity extends AppCompatActivity implements PlaybackSession.C
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        mTuner.setCasDir(new File(getFilesDir(), "cas").getPath());
         mStore = new ChannelStore(this);
         mAudioManager = getSystemService(AudioManager.class);
         mCardRadius = getResources().getDimensionPixelSize(R.dimen.dmb_card_radius);

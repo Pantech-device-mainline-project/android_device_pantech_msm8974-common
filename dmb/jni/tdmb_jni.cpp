@@ -259,6 +259,15 @@ static jintArray nSignal(JNIEnv *env, jclass)
 	return a;
 }
 
+static void nSetCasDir(JNIEnv *env, jclass, jstring dir)
+{
+	const char *d = env->GetStringUTFChars(dir, nullptr);
+	if (d) {
+		TsCas::setStorage(d);
+		env->ReleaseStringUTFChars(dir, d);
+	}
+}
+
 static const JNINativeMethod kMethods[] = {
 	{"open", "()Z", (void *)nOpen},
 	{"close", "()V", (void *)nClose},
@@ -267,6 +276,7 @@ static const JNINativeMethod kMethods[] = {
 	{"startFile", "(Ljava/lang/String;IL" CLS "$Listener;)Z", (void *)nStartFile},
 	{"stop", "()V", (void *)nStop},
 	{"signal", "()[I", (void *)nSignal},
+	{"setCasDir", "(Ljava/lang/String;)V", (void *)nSetCasDir},
 };
 
 static jclass globalClass(JNIEnv *env, const char *name)

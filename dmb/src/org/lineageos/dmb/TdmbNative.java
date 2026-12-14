@@ -28,6 +28,8 @@ public final class TdmbNative {
     public static native void stop();
     /** {locked, pcber, rsber, rssi, level, dropped} */
     public static native int[] signal();
+    /** Where the HD CAS client keeps its card; before the first start. */
+    public static native void setCasDir(String dir);
 
     public static final class Ensemble {
         public int freqKhz;

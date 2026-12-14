@@ -6,13 +6,18 @@
 #include "cas.h"
 
 #include <dlfcn.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/system_properties.h>
+#include <unistd.h>
 
 #include <algorithm>
+#include <mutex>
+#include <string>
 
 #include "common.h"
 
@@ -28,7 +33,59 @@ enum {
 enum { SXC_SCARD_IN = 0, SXC_SCARD_OUT = 1, SXC_SCARD_LOGIN = 3 };
 
 static const size_t kTs = 188;
-static const char kStorage[] = "/data/.cas";	/* SXPLI_GetStoragePath() */
+/* libSmartXessPort's SXPLI_GetStoragePath() returns this one */
+static const char kStorage[] = "/data/.cas/";
+/* The GOT slot of SXPLI_GetStoragePath in libSmartXess.so (G960N) */
+static const uintptr_t kStorageSlot = 0x2af88;
+
+static std::mutex g_storageLock;
+static std::string g_storage = kStorage;
+
+void TsCas::setStorage(const char *dir)
+{
+	std::lock_guard<std::mutex> l(g_storageLock);
+	g_storage = dir;
+	if (g_storage.empty() || g_storage.back() != '/')
+		g_storage += '/';
+}
+
+/* int SXPLI_GetStoragePath(char *buf, unsigned *len, unsigned size): 1 if done */
+int TsCas::storagePath(char *buf, unsigned *len, unsigned size)
+{
+	std::lock_guard<std::mutex> l(g_storageLock);
+	if (g_storage.size() >= size)
+		return 0;
+	memcpy(buf, g_storage.c_str(), g_storage.size() + 1);
+	*len = g_storage.size();
+	return 1;
+}
+
+/*
+ * The storage path is fixed in libSmartXessPort, so point the import of
+ * libSmartXess at storagePath(). The slot is checked to hold the Port
+ * function first, so another build of the library is left alone.
+ */
+bool TsCas::redirectStorage()
+{
+	void *orig = dlsym(port_, "SXPLI_GetStoragePath");
+	Dl_info info;
+	if (!orig || !dladdr((void *)init_, &info) || !info.dli_fbase)
+		return false;
+	void **slot = (void **)((uintptr_t)info.dli_fbase + kStorageSlot);
+	if (*slot != orig) {
+		LOGW("CAS: unknown libSmartXess, storage stays %s", kStorage);
+		return false;
+	}
+	long pg = sysconf(_SC_PAGESIZE);
+	void *page = (void *)((uintptr_t)slot & ~(uintptr_t)(pg - 1));
+	if (mprotect(page, pg, PROT_READ | PROT_WRITE)) {
+		LOGW("CAS: mprotect: %s", strerror(errno));
+		return false;
+	}
+	*slot = (void *)storagePath;
+	mprotect(page, pg, PROT_READ);
+	return true;
+}
 
 void TsCas::notify(uint16_t msg, uint8_t *data, uint16_t len)
 {
@@ -44,7 +101,6 @@ bool TsCas::init()
 		return inited_;
 	tried_ = true;
 
-	mkdir(kStorage, 0770);
 	port_ = dlopen("libSmartXessPort.so", RTLD_NOW | RTLD_GLOBAL);
 	lib_ = port_ ? dlopen("libSmartXess.so", RTLD_NOW) : nullptr;
 	if (!lib_) {
@@ -62,6 +118,16 @@ bool TsCas::init()
 		LOGW("CAS: symbols missing");
 		return false;
 	}
+
+	std::string dir;
+	{
+		std::lock_guard<std::mutex> l(g_storageLock);
+		dir = g_storage;
+	}
+	if (dir != kStorage && !redirectStorage())
+		dir = kStorage;
+	mkdir(dir.c_str(), 0700);
+	LOGI("CAS: storage %s", dir.c_str());
 
 	/* debug.tdmb.caslog: the trace of the client in the log, up to this level (3: all) */
 	char v[PROP_VALUE_MAX] = "";
