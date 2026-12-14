@@ -29,9 +29,8 @@ static_assert(sizeof(VO_MEM_INFO) == 16 && sizeof(VO_MEM_OPERATOR) == 28, "VO_ME
 #endif
 
 /*
- * VO_MEM_OPERATOR for VO_IMF_USERMEMOPERATOR (voMem.h). The stock Init only
- * looks at memflag & 0xF (0 = user operator in memData); the high nibble and
- * reserved1 drive a license check we do not want, so both stay 0.
+ * VO_MEM_OPERATOR for VO_IMF_USERMEMOPERATOR (voMem.h): the stock Init looks
+ * at memflag & 0xF (0 = user operator in memData).
  */
 static VO_U32 memAlloc(VO_S32, VO_MEM_INFO *info)
 {
@@ -50,6 +49,50 @@ static VO_U32 memMove(VO_S32, VO_PTR d, VO_PTR s, VO_U32 n) { memmove(d, s, n); 
 static VO_MEM_OPERATOR g_memOps = {
 	memAlloc, memFree, memSet, memCopy, memCheck, memCompare, memMove,
 };
+
+/*
+ * Both stock decoders carry the VisualOn evaluation check (voCheckLib*):
+ * without a check module, voCheckLibCheckAudio clears every output frame
+ * after the first 1000, so the sound stops about 43 s after each Init.
+ *
+ * With a library operator in reserved1 (and memflag & 0xF0 set), the check
+ * loads its module through that operator instead of dlopen and keeps quiet
+ * once the module's Init passed the handshake: Init gets a buffer whose
+ * pointer is offset by CHECK_BUF_OFFSET, holding four 1024-byte blocks at
+ * [0..3] and scrambled copies at [4..7] that it has to restore. Every other
+ * entry (voCheckDllCheckAudio and the video ones) is a no-op here.
+ */
+#define VO_IMF_LIBOP		0x10
+#define CHECK_BUF_OFFSET	0x131ccdc
+#define CHECK_BLOCK		1024
+
+struct VoLibOp {
+	VO_PTR userData;
+	VO_PTR (*loadLib)(VO_PTR user, const char *name, VO_S32 flag);
+	VO_PTR (*getAddress)(VO_PTR user, VO_PTR lib, const char *name, VO_S32 flag);
+	VO_S32 (*freeLib)(VO_PTR user, VO_PTR lib, VO_S32 flag);
+};
+
+static int g_checkLib, g_checkHandle;
+
+static VO_U32 checkInit(VO_PTR *handle, VO_U32, VO_U32, VO_PTR buf)
+{
+	uint8_t **blocks = (uint8_t **)((uint8_t *)buf - CHECK_BUF_OFFSET);
+	for (int i = 0; i < 4; i++)
+		memcpy(blocks[4 + i], blocks[i], CHECK_BLOCK);
+	*handle = &g_checkHandle;
+	return VO_ERR_NONE;
+}
+static VO_U32 checkNop() { return VO_ERR_NONE; }
+
+static VO_PTR libLoad(VO_PTR, const char *, VO_S32) { return &g_checkLib; }
+static VO_PTR libGetAddress(VO_PTR, VO_PTR, const char *name, VO_S32)
+{
+	return strcmp(name, "voCheckDllInit") ? (VO_PTR)checkNop : (VO_PTR)checkInit;
+}
+static VO_S32 libFree(VO_PTR, VO_PTR, VO_S32) { return VO_ERR_NONE; }
+
+static VoLibOp g_libOps = { nullptr, libLoad, libGetAddress, libFree };
 
 /*
  * The app ships the blobs as jni_libs, so a bare name resolves in the app's
@@ -118,8 +161,9 @@ bool VoDecoder::open(Codec c)
 	if (!getApi(c, &api_))
 		return false;
 	VO_CODEC_INIT_USERDATA ud = {};
-	ud.memflag = VO_IMF_USERMEMOPERATOR;
+	ud.memflag = (VO_INIT_MEM_FlAG)(VO_IMF_USERMEMOPERATOR | VO_IMF_LIBOP);
 	ud.memData = &g_memOps;
+	ud.reserved1 = (VO_U32)(uintptr_t)&g_libOps;
 	/*
 	 * VO_AUDIO_CODINGTYPE (voAudio.h): AAC = 8, MP3 = 12. The stock DAB
 	 * wrapper (libdmb_MPEG2Codec.so) passes 11 (MP1) to its MP3 build; the
