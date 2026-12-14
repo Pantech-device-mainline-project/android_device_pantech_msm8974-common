@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <style name="Theme.Dmb" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/dmb_primary</item>
+        <item name="colorPrimaryVariant">@color/dmb_primary_container</item>
+        <item name="colorOnPrimary">@color/dmb_on_primary</item>
+        <item name="colorSecondary">@color/dmb_primary</item>
+        <item name="colorSecondaryVariant">@color/dmb_secondary_container</item>
+        <item name="colorOnSecondary">@color/dmb_on_primary</item>
+        <item name="colorSurface">@color/dmb_background</item>
+        <item name="colorOnSurface">@color/dmb_on_surface</item>
+        <item name="colorOnBackground">@color/dmb_on_surface</item>
+        <item name="colorError">@color/dmb_error</item>
+        <item name="android:colorBackground">@color/dmb_background</item>
+        <item name="android:windowBackground">@color/dmb_background</item>
+        <item name="android:statusBarColor">@color/dmb_background</item>
+        <item name="android:navigationBarColor">@color/dmb_background</item>
+        <item name="android:windowLightStatusBar">@bool/dmb_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/dmb_light_bars</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="materialCardViewStyle">@style/Widget.Dmb.Card</item>
+        <item name="extendedFloatingActionButtonStyle">@style/Widget.Dmb.ExtendedFab</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Dmb.Dialog</item>
+        <item name="toolbarStyle">@style/Widget.Dmb.Toolbar</item>
+    </style>
+
+    <style name="Widget.Dmb.Toolbar" parent="Widget.MaterialComponents.Toolbar.Surface">
+        <item name="android:background">@color/dmb_background</item>
+        <item name="titleTextAppearance">@style/TextAppearance.Dmb.ToolbarTitle</item>
+    </style>
+
+    <style name="TextAppearance.Dmb.ToolbarTitle" parent="TextAppearance.MaterialComponents.Headline5">
+        <item name="android:textColor">@color/dmb_on_surface</item>
+        <item name="android:fontFamily">@string/dmb_font_headline</item>
+    </style>
+
+    <style name="TextAppearance.Dmb.Title" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:textColor">@color/dmb_on_surface</item>
+        <item name="android:fontFamily">@string/dmb_font_headline</item>
+    </style>
+
+    <style name="TextAppearance.Dmb.Body" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:textColor">@color/dmb_on_surface_variant</item>
+    </style>
+
+    <style name="TextAppearance.Dmb.Section" parent="TextAppearance.MaterialComponents.Subtitle2">
+        <item name="android:textColor">@color/dmb_primary</item>
+        <item name="android:fontFamily">@string/dmb_font_headline</item>
+    </style>
+
+    <style name="Widget.Dmb.Card" parent="Widget.MaterialComponents.CardView">
+        <item name="cardCornerRadius">@dimen/dmb_card_radius</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cardBackgroundColor">@color/dmb_card_background</item>
+        <item name="checkedIconTint">@android:color/transparent</item>
+        <item name="android:checkable">true</item>
+    </style>
+
+    <style name="Widget.Dmb.ExtendedFab" parent="Widget.MaterialComponents.ExtendedFloatingActionButton.Icon">
+        <item name="backgroundTint">@color/dmb_primary_container</item>
+        <item name="iconTint">@color/dmb_on_primary_container</item>
+        <item name="android:textColor">@color/dmb_on_primary_container</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Dmb.Fab</item>
+    </style>
+
+    <style name="ShapeAppearance.Dmb.Fab" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <style name="ThemeOverlay.Dmb.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Dmb.Dialog</item>
+        <item name="colorSurface">@color/dmb_background</item>
+    </style>
+
+    <style name="ShapeAppearance.Dmb.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <style name="Widget.Dmb.OverlayButton" parent="Widget.MaterialComponents.Button.UnelevatedButton.Icon">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minWidth">56dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:padding">16dp</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconTint">@color/dmb_on_video</item>
+        <item name="backgroundTint">#66000000</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Dmb.Round</item>
+    </style>
+
+    <style name="ShapeAppearance.Dmb.Round" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+</resources>

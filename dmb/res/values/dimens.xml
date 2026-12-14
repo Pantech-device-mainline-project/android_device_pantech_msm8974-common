@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="dmb_card_radius">24dp</dimen>
+    <dimen name="dmb_margin">16dp</dimen>
+    <dimen name="dmb_list_bottom">96dp</dimen>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="app_name">DMB</string>
+
+    <string name="section_tv">TV</string>
+    <string name="section_radio">Radio</string>
+
+    <string name="scan_channels">Scan channels</string>
+    <string name="scan_title">Channel scan</string>
+    <string name="scan_preparing">Turning the tuner on…</string>
+    <string name="scan_progress">Scanning %1$s (%2$d of %3$d)</string>
+    <string name="scan_found_so_far">Channels found: %d</string>
+    <string name="scan_done">Channels found: %d</string>
+    <string name="scan_none_keep">No channels found. Showing the previous list.</string>
+    <string name="scan_none">No channels found.</string>
+    <string name="scan_cancelled">Channel scan cancelled</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="empty_title">No scanned channels</string>
+    <string name="empty_summary">Press the Channel scan button.</string>
+
+    <string name="select_channel">Select a channel</string>
+    <string name="connecting">Tuning…</string>
+    <string name="no_signal">No signal</string>
+    <string name="no_signal_summary">Move to a place with better reception. Retrying automatically.</string>
+    <string name="weak_signal">Signal is weak</string>
+    <string name="retry">Retry</string>
+    <string name="tuner_error">Cannot open the DMB tuner</string>
+    <string name="tuner_error_summary">The /dev/tdmb device is not available.</string>
+    <string name="play_error">Cannot play this channel</string>
+    <string name="audio_error">The sound of this channel cannot be decoded</string>
+    <string name="stopped">Playback stopped</string>
+    <string name="play">Play</string>
+
+    <string name="previous_channel">Previous channel</string>
+    <string name="next_channel">Next channel</string>
+    <string name="fullscreen">Full screen</string>
+    <string name="exit_fullscreen">Exit full screen</string>
+    <string name="signal_level">Signal level %d of 4</string>
+    <string name="now_playing_none">Not playing</string>
+
+    <string name="test_file">Play test file</string>
+    <string name="test_file_title">Test file</string>
+    <string name="test_file_missing">%s not found</string>
+</resources>

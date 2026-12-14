@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_scan"
+        android:icon="@drawable/ic_antenna"
+        android:title="@string/scan_channels"
+        app:showAsAction="ifRoom" />
+    <!-- Hidden: only on debuggable builds, there is no signal at the desk -->
+    <item
+        android:id="@+id/action_test_file"
+        android:title="@string/test_file"
+        android:visible="false"
+        app:showAsAction="never" />
+</menu>

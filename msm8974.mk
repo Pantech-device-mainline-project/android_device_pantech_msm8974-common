@@ -147,6 +147,10 @@ PRODUCT_PACKAGES += \
     libhwbinder \
     libhwbinder.vendor
 
+# T-DMB: the TV/radio app, its JNI library and the VisualOn audio decoders
+PRODUCT_PACKAGES += \
+    Dmb
+
 # Init
 PRODUCT_PACKAGES += \
     init.msm8974.wlan_mac.sh \

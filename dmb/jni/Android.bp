@@ -1,0 +1,49 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// The native T-DMB engine: /dev/tdmb tuner, FIC parser, TS/MPEG-4 SL demux,
+// and the audio decoding with the stock VisualOn blobs (dlopen()ed).
+cc_defaults {
+    name: "tdmb_native_defaults",
+    compile_multilib: "32",
+    cpp_std: "c++17",
+    srcs: [
+        "common.cpp",
+        "fic.cpp",
+        "h264.cpp",
+        "mp4sys.cpp",
+        "player.cpp",
+        "tsdemux.cpp",
+        "tuner.cpp",
+        "vodec.cpp",
+    ],
+    // voAudio.h, voIndex.h, voType.h, voMem.h of the old VisualOn codecs
+    include_dirs: ["frameworks/av/media/libstagefright/codecs/common/include"],
+    shared_libs: [
+        "libdl",
+        "liblog",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+    ],
+}
+
+cc_library_shared {
+    name: "libtdmb_jni",
+    defaults: ["tdmb_native_defaults"],
+    srcs: ["tdmb_jni.cpp"],
+    header_libs: ["jni_headers"],
+}
+
+// On-device test tool: scan, play a service or a file to .wav/.h264
+cc_binary {
+    name: "tdmbtest",
+    defaults: ["tdmb_native_defaults"],
+    srcs: ["tdmbtest.cpp"],
+}

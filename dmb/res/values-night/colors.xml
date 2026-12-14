@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <color name="dmb_primary">@android:color/system_accent1_200</color>
+    <color name="dmb_on_primary">@android:color/system_accent1_800</color>
+    <color name="dmb_primary_container">@android:color/system_accent1_700</color>
+    <color name="dmb_on_primary_container">@android:color/system_accent1_100</color>
+    <color name="dmb_secondary">@android:color/system_accent2_200</color>
+    <color name="dmb_on_secondary">@android:color/system_accent2_800</color>
+    <color name="dmb_secondary_container">@android:color/system_accent2_700</color>
+    <color name="dmb_on_secondary_container">@android:color/system_accent2_100</color>
+    <color name="dmb_tertiary_container">@android:color/system_accent3_700</color>
+    <color name="dmb_background">@android:color/system_neutral1_900</color>
+    <color name="dmb_on_surface">@android:color/system_neutral1_100</color>
+    <color name="dmb_surface_variant">@android:color/system_neutral2_800</color>
+    <color name="dmb_on_surface_variant">@android:color/system_neutral2_200</color>
+    <color name="dmb_error">#fff2b8b5</color>
+</resources>

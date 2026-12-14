@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The channel cards: the playing one in the primary container colour -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true" android:color="@color/dmb_primary_container" />
+    <item android:color="@color/dmb_surface_variant" />
+</selector>

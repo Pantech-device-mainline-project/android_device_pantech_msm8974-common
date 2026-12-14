@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- The Material You roles, from the wallpaper palette of Android 12 -->
+<resources>
+    <color name="dmb_primary">@android:color/system_accent1_600</color>
+    <color name="dmb_on_primary">@android:color/system_accent1_0</color>
+    <color name="dmb_primary_container">@android:color/system_accent1_100</color>
+    <color name="dmb_on_primary_container">@android:color/system_accent1_900</color>
+    <color name="dmb_secondary">@android:color/system_accent2_600</color>
+    <color name="dmb_on_secondary">@android:color/system_accent2_0</color>
+    <color name="dmb_secondary_container">@android:color/system_accent2_100</color>
+    <color name="dmb_on_secondary_container">@android:color/system_accent2_900</color>
+    <color name="dmb_tertiary_container">@android:color/system_accent3_100</color>
+    <color name="dmb_background">@android:color/system_neutral1_10</color>
+    <color name="dmb_on_surface">@android:color/system_neutral1_900</color>
+    <color name="dmb_surface_variant">@android:color/system_neutral2_100</color>
+    <color name="dmb_on_surface_variant">@android:color/system_neutral2_700</color>
+    <color name="dmb_error">#ffb3261e</color>
+    <color name="dmb_video_background">#ff000000</color>
+    <color name="dmb_on_video">#ffffffff</color>
+    <color name="dmb_scrim_top">#99000000</color>
+</resources>

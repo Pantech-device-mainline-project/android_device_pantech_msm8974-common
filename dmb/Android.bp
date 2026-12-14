@@ -1,0 +1,36 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// The T-DMB TV/radio app. The tuner and the stream demux/audio decoding are in
+// the JNI library (jni/); video is decoded here with MediaCodec.
+android_app {
+    name: "Dmb",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+
+    certificate: "platform",
+    platform_apis: true,
+    privileged: false,
+
+    compile_multilib: "32",
+    jni_libs: [
+        "libtdmb_jni",
+        "libvoAACDec",
+        "libvoMP3Dec",
+    ],
+
+    static_libs: [
+        "androidx.appcompat_appcompat",
+        "androidx.core_core",
+        "androidx.recyclerview_recyclerview",
+        "com.google.android.material_material",
+    ],
+
+    optimize: {
+        proguard_flags_files: ["proguard.flags"],
+    },
+}

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="app_name">DMB</string>
+
+    <string name="section_tv">TV</string>
+    <string name="section_radio">라디오</string>
+
+    <string name="scan_channels">채널 검색</string>
+    <string name="scan_title">채널 검색</string>
+    <string name="scan_preparing">수신기를 켜는 중…</string>
+    <string name="scan_progress">%1$s 검색 중 (%2$d/%3$d)</string>
+    <string name="scan_found_so_far">찾은 채널: %d개</string>
+    <string name="scan_done">채널 %d개를 찾았습니다.</string>
+    <string name="scan_none_keep">검색된 채널이 없어 이전 목록을 표시합니다.</string>
+    <string name="scan_none">검색된 채널이 없습니다.</string>
+    <string name="scan_cancelled">채널 검색이 취소되었습니다.</string>
+    <string name="cancel">취소</string>
+
+    <string name="empty_title">검색된 채널이 없습니다</string>
+    <string name="empty_summary">채널 검색 버튼을 눌러주세요.</string>
+
+    <string name="select_channel">채널을 선택하세요</string>
+    <string name="connecting">수신 중…</string>
+    <string name="no_signal">신호가 없습니다</string>
+    <string name="no_signal_summary">수신이 잘 되는 곳으로 이동하세요. 자동으로 다시 시도합니다.</string>
+    <string name="weak_signal">신호세기가 약합니다</string>
+    <string name="retry">다시 시도</string>
+    <string name="tuner_error">DMB 수신기를 열 수 없습니다</string>
+    <string name="tuner_error_summary">/dev/tdmb 장치를 사용할 수 없습니다.</string>
+    <string name="play_error">재생할 수 없는 채널입니다</string>
+    <string name="audio_error">이 채널의 소리를 재생할 수 없습니다</string>
+    <string name="stopped">재생이 중지되었습니다</string>
+    <string name="play">재생</string>
+
+    <string name="previous_channel">이전 채널</string>
+    <string name="next_channel">다음 채널</string>
+    <string name="fullscreen">전체 화면</string>
+    <string name="exit_fullscreen">전체 화면 종료</string>
+    <string name="signal_level">신호 세기 4단계 중 %d단계</string>
+    <string name="now_playing_none">재생 중인 채널 없음</string>
+
+    <string name="test_file">테스트 파일 재생</string>
+    <string name="test_file_title">테스트 파일</string>
+    <string name="test_file_missing">%s 파일이 없습니다</string>
+</resources>

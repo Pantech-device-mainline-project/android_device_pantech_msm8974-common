@@ -1,0 +1,4 @@
+# The JNI library builds and calls these by name
+-keep class org.lineageos.dmb.TdmbNative { *; }
+-keep class org.lineageos.dmb.TdmbNative$* { *; }
+-keep class * implements org.lineageos.dmb.TdmbNative$Listener { *; }
