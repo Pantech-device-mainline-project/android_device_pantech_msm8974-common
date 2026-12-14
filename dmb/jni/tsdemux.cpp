@@ -120,11 +120,19 @@ void TsDemux::packet(const uint8_t *p)
 
 	auto it = pids_.find(pid);
 	if (tei) {
-		/* 2.4.3.3: at least one uncorrectable bit error in the packet: drop the unit */
+		/*
+		 * 2.4.3.3: at least one uncorrectable bit error in the packet. The
+		 * tables are dropped (their CRC would fail anyway), but the media
+		 * goes on: a weak signal has errors in most large video AUs, and a
+		 * decoder conceals a damaged frame better than a missing one.
+		 */
 		errors++;
-		if (it != pids_.end())
+		if (it == pids_.end())
+			return;
+		if (!isPes(it->second)) {
 			lost(it->second);
-		return;
+			return;
+		}
 	}
 	if (afc == 0)		/* reserved: discard (2.4.3.3) */
 		return;
@@ -161,7 +169,10 @@ void TsDemux::packet(const uint8_t *p)
 			return;
 		if (cc != ((s.cc + 1) & 0x0F)) {
 			ccErrors++;
-			lost(s);
+			if (isPes(s))
+				s.damaged = true;	/* keep what is left of the unit */
+			else
+				lost(s);
 		}
 	}
 	s.cc = cc;
@@ -181,7 +192,10 @@ void TsDemux::packet(const uint8_t *p)
 				pesDone(s);	/* unbounded PES (PES_packet_length 0) ends here */
 			s.buf.assign(d, d + n);
 			s.sync = true;
+			s.damaged = tei;
 		} else if (s.sync) {
+			if (tei)
+				s.damaged = true;
 			if (s.buf.size() + n > kMaxUnit) {
 				errors++;
 				s.sync = false;
@@ -275,7 +289,7 @@ void TsDemux::section(Pid &s, const uint8_t *p, size_t n)
 		 */
 		auto e = es_.find(s.esId);
 		if (e != es_.end() && e->second.known)
-			slPacket(e->second, p + 8, n - 12, -1);
+			slPacket(e->second, p + 8, n - 12, -1, false);
 	}
 }
 
@@ -356,7 +370,7 @@ void TsDemux::pmt(const uint8_t *p, size_t n)
 			type = PID_SL_PES;
 		else if (st == 0x13 && esId >= 0)
 			type = PID_SL_SECTION;
-		else if (st == 0x1B || st == 0x24)	/* plain H.264 / HEVC PES */
+		else if (st == 0x1B || st == 0x24 || st == 0x0F)	/* plain H.264 / HEVC / ADTS PES */
 			type = PID_AVC_PES;
 		LOGI("PMT: PID 0x%x stream_type 0x%02x ES_ID %d%s", pid, st, esId,
 		     type == PID_NONE ? " (ignored)" : "");
@@ -370,9 +384,16 @@ void TsDemux::pmt(const uint8_t *p, size_t n)
 			Es &e = es_[kAvcPesKey + pid];
 			e.key = kAvcPesKey + pid;
 			e.known = true;
-			e.kind = ES_VIDEO;
-			e.desc.oti = st == 0x24 ? OTI_HEVC : OTI_AVC;
-			e.desc.streamType = ST_VISUAL;
+			if (st == 0x0F) {
+				e.kind = ES_AUDIO;
+				e.desc.oti = OTI_MP4A;
+				e.desc.streamType = ST_AUDIO;
+				e.desc.adts = true;
+			} else {
+				e.kind = ES_VIDEO;
+				e.desc.oti = st == 0x24 ? OTI_HEVC : OTI_AVC;
+				e.desc.streamType = ST_VISUAL;
+			}
 		}
 	}
 }
@@ -427,6 +448,8 @@ void TsDemux::pesDone(Pid &s)
 	std::vector<uint8_t> buf;
 	buf.swap(s.buf);
 	s.sync = false;
+	bool damaged = s.damaged;
+	s.damaged = false;
 	const uint8_t *p = buf.data();
 	size_t n = buf.size();
 
@@ -461,16 +484,17 @@ void TsDemux::pesDone(Pid &s)
 		es.au.assign(p + off, p + n);
 		es.auPts = ptsUs;
 		es.auRap = false;
+		es.auDamaged = damaged;
 		auDone(es);
 		return;
 	}
 	auto e = es_.find(s.esId);
 	if (e == es_.end() || !e->second.known)
 		return;		/* SLConfig not known yet (OD not received) */
-	slPacket(e->second, p + off, n - off, ptsUs);
+	slPacket(e->second, p + off, n - off, ptsUs, damaged);
 }
 
-void TsDemux::slPacket(Es &es, const uint8_t *p, size_t n, int64_t pesPtsUs)
+void TsDemux::slPacket(Es &es, const uint8_t *p, size_t n, int64_t pesPtsUs, bool damaged)
 {
 	const SLConfig &sl = es.desc.sl;
 	SLHeader h;
@@ -495,6 +519,7 @@ void TsDemux::slPacket(Es &es, const uint8_t *p, size_t n, int64_t pesPtsUs)
 		}
 		es.au.assign(p, p + n);
 		es.inAu = true;
+		es.auDamaged = damaged;
 		es.auRap = h.rap;
 		es.auPts = -1;
 		/* 7.3.2.4.2: CTS = DTS when only one is sent */
@@ -512,6 +537,7 @@ void TsDemux::slPacket(Es &es, const uint8_t *p, size_t n, int64_t pesPtsUs)
 			return;
 		}
 		es.au.insert(es.au.end(), p, p + n);
+		es.auDamaged |= damaged;
 	}
 	es.prevEnd = h.auEnd;
 	if (h.auEnd || (h.hasAuLength && h.auLength && es.au.size() >= h.auLength))
@@ -536,6 +562,16 @@ void TsDemux::auDone(Es &es)
 	}
 	case ES_VIDEO:
 	case ES_AUDIO: {
+		if (es.auDamaged) {
+			damagedAus++;
+			/*
+			 * A damaged raw audio AU decodes to noise (or upsets the decoder):
+			 * skip it. An ADTS PES holds several frames and the decoder finds
+			 * the next sync word by itself: keep it.
+			 */
+			if (es.kind == ES_AUDIO && !es.desc.adts)
+				break;
+		}
 		int &sel = es.kind == ES_VIDEO ? videoEs_ : audioEs_;
 		if (sel < 0) {
 			sel = key;

@@ -52,7 +52,8 @@ public:
  * Default AUTO; the property debug.tdmb.aacmode (raw|adts|auto) or tdmbtest -a
  * selects another.
  */
-enum AacMode { AAC_AUTO, AAC_RAW, AAC_ADTS };
+/* AAC_ADTS_IN: the stream itself is ADTS (plain PES, stream_type 0x0F: the HD services) */
+enum AacMode { AAC_AUTO, AAC_RAW, AAC_ADTS, AAC_ADTS_IN };
 extern int g_aacMode;		/* -1: read the property at each start */
 
 /* Real-time pacing for file playback, on the PCR (or AU timestamps without one). */

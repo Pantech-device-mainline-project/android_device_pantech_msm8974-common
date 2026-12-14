@@ -157,7 +157,7 @@ uint32_t VoDecoder::setParam(int32_t id, void *data, const char *name)
 	return r;
 }
 
-int VoDecoder::decode(const uint8_t *p, size_t n, PcmSink *sink)
+int VoDecoder::decode(const uint8_t *p, size_t n, PcmSink *sink, int maxFrames)
 {
 	if (!h_)
 		return -1;
@@ -182,7 +182,8 @@ int VoDecoder::decode(const uint8_t *p, size_t n, PcmSink *sink)
 
 	int frames = 0;
 	bool failed = false;
-	for (int i = 0; i < 16; i++) {
+	size_t used = 0;
+	for (int i = 0; i < 16 && frames < maxFrames; i++) {
 		VO_CODECBUFFER out = {};
 		out.Buffer = (VO_PBYTE)out_.data();
 		out.Length = (VO_U32)(out_.size() * sizeof(int16_t));
@@ -213,6 +214,10 @@ int VoDecoder::decode(const uint8_t *p, size_t n, PcmSink *sink)
 		}
 		sink->pcm(out_.data(), out.Length, info.Format.SampleRate, info.Format.Channels);
 		frames++;
+		/* several frames in one input (ADTS, MP2): stop once it is all used */
+		used += info.InputUsed;
+		if (info.InputUsed == 0 || used >= n)
+			break;
 	}
 	return failed && !frames ? -1 : frames;
 }

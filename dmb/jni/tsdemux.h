@@ -51,7 +51,7 @@ public:
 	/* End of input: completes the PES packets left open (PES_packet_length 0). */
 	void flush();
 
-	int packets = 0, errors = 0, ccErrors = 0;
+	int packets = 0, errors = 0, ccErrors = 0, damagedAus = 0;
 
 private:
 	enum PidType { PID_NONE, PID_PAT, PID_PMT, PID_SL_PES, PID_SL_SECTION, PID_AVC_PES };
@@ -59,6 +59,7 @@ private:
 		PidType type = PID_NONE;
 		int cc = -1;
 		bool sync = false;	/* buffer holds the start of a unit */
+		bool damaged = false;	/* the unit in buf has errored or missing packets */
 		std::vector<uint8_t> buf;
 		uint16_t esId = 0;	/* from the SL_descriptor */
 		int pid = -1;
@@ -71,18 +72,20 @@ private:
 		/* AU assembly */
 		std::vector<uint8_t> au;
 		bool inAu = false, auRap = false, prevEnd = true;
+		bool auDamaged = false;
 		int64_t auPts = -1;
 		TsUnwrap unwrap;
 	};
 
 	void packet(const uint8_t *p);
 	void lost(Pid &s);
+	static bool isPes(const Pid &s) { return s.type == PID_SL_PES || s.type == PID_AVC_PES; }
 	void sectionData(Pid &pid, const uint8_t *p, size_t n, bool pusi);
 	void section(Pid &pid, const uint8_t *p, size_t n);
 	void pat(const uint8_t *p, size_t n);
 	void pmt(const uint8_t *p, size_t n);
 	void pesDone(Pid &pid);
-	void slPacket(Es &es, const uint8_t *p, size_t n, int64_t pesPtsUs);
+	void slPacket(Es &es, const uint8_t *p, size_t n, int64_t pesPtsUs, bool damaged);
 	void auDone(Es &es);
 	void addEsDescs(const std::vector<EsDesc> &v);
 	static EsKind kindOf(const EsDesc &d);

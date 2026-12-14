@@ -54,7 +54,12 @@ public:
 	 * Decodes one input buffer (an AU or MP2 frame); sends every output
 	 * frame to sink. Returns the number of output frames, -1 on error.
 	 */
-	int decode(const uint8_t *p, size_t n, PcmSink *sink);
+	/*
+	 * maxFrames: the outputs to take from this input. A raw AAC/BSAC AU is
+	 * exactly one frame, and the stock BSAC decoder never asks for more
+	 * input after it: it hands the same frame out again and again.
+	 */
+	int decode(const uint8_t *p, size_t n, PcmSink *sink, int maxFrames = 16);
 
 private:
 	VO_AUDIO_CODECAPI api_ = {};

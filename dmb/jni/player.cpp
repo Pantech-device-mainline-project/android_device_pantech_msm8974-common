@@ -82,15 +82,15 @@ void Pipeline::feed(const uint8_t *p, size_t n)
 			}
 		}
 		audioAus_++;
-		decodeResult(dec_.decode(f, len, this));
+		decodeResult(dec_.decode(f, len, this, 1));
 	});
 }
 
 void Pipeline::logStats()
 {
-	LOGI("stats: TS packets %d errors %d cc %d | video %u frames %u dropped | audio %u AUs %u frames",
-	     demux_.packets, demux_.errors, demux_.ccErrors, videoFrames_, videoDropped_,
-	     audioAus_, audioFrames_);
+	LOGI("stats: TS packets %d errors %d cc %d damaged AUs %d | video %u frames %u dropped | "
+	     "audio %u AUs %u frames", demux_.packets, demux_.errors, demux_.ccErrors,
+	     demux_.damagedAus, videoFrames_, videoDropped_, audioAus_, audioFrames_);
 }
 
 void Pipeline::onPcr(int64_t us)
@@ -151,6 +151,14 @@ void Pipeline::onEsConfig(EsKind kind, const EsDesc &es)
 			formatDirty_ = true;
 		}
 	} else if (kind == ES_AUDIO) {
+		if (es.adts) {
+			if (dec_.isOpen() && aacMode_ == AAC_ADTS_IN)
+				return;
+			LOGI("audio config: ADTS AAC");
+			asc_.clear();
+			openAac(AAC_ADTS_IN);
+			return;
+		}
 		if (es.dsi == asc_ && dec_.isOpen())
 			return;
 		asc_ = es.dsi;
@@ -175,6 +183,12 @@ bool Pipeline::openAac(int mode)
 	if (!dec_.open(VoDecoder::AAC)) {
 		sink_->error(ERR_AUDIO, "cannot open the AAC/BSAC decoder");
 		return false;
+	}
+	if (mode == AAC_ADTS_IN) {
+		VO_U32 ft = VOAAC_FT_ADTS;
+		dec_.setParam(VO_PID_AAC_FRAMETYPE, &ft, "FRAMETYPE=ADTS");
+		LOGI("AAC decoder open, ADTS stream");
+		return true;
 	}
 	if (mode == AAC_RAW) {
 		VO_CODECBUFFER b = {};
@@ -292,15 +306,35 @@ void Pipeline::audioAu(const uint8_t *p, size_t n, int64_t ptsUs)
 		return;
 	audioAus_++;
 	pendingPts_ = ptsUs;
-	if (aacMode_ == AAC_ADTS) {
+	if (aacMode_ == AAC_ADTS_IN) {
+		/*
+		 * A PES of ADTS frames (13818-7 6.2.1: syncword 0xFFF,
+		 * aac_frame_length in bits 30..42), one at a time: the decoder
+		 * takes only part of a longer input. The PES PTS is the first
+		 * frame's; the next ones follow from the samples.
+		 */
+		size_t off = 0;
+		while (off + 7 <= n) {
+			const uint8_t *f = p + off;
+			if (f[0] != 0xFF || (f[1] & 0xF6) != 0xF0) {
+				off++;		/* lost sync (damaged PES): look for the next frame */
+				continue;
+			}
+			size_t len = (size_t)(f[3] & 3) << 11 | f[4] << 3 | f[5] >> 5;
+			if (len < 7 || off + len > n)
+				break;
+			decodeResult(dec_.decode(f, len, this, 1));
+			off += len;
+		}
+	} else if (aacMode_ == AAC_ADTS) {
 		uint8_t h[7];
 		if (!makeAdtsHeader(ascInfo_, n, h))
 			return;
 		tmp_.assign(h, h + 7);
 		tmp_.insert(tmp_.end(), p, p + n);
-		decodeResult(dec_.decode(tmp_.data(), tmp_.size(), this));
+		decodeResult(dec_.decode(tmp_.data(), tmp_.size(), this, 1));
 	} else {
-		decodeResult(dec_.decode(p, n, this));
+		decodeResult(dec_.decode(p, n, this, 1));
 	}
 	pendingPts_ = -1;
 }

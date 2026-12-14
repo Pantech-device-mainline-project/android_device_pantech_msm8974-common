@@ -39,6 +39,7 @@ struct EsDesc {
 	std::vector<uint8_t> dsi;		/* DecoderSpecificInfo */
 	SLConfig sl;
 	bool hasDecConfig = false;
+	bool adts = false;			/* plain ADTS PES (stream_type 0x0F) */
 };
 
 /* InitialObjectDescriptor (7.2.6.4) at p (tag included); appends its ES_Descriptors. */
