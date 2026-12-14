@@ -51,6 +51,9 @@ BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware
 # The clocks and power domains the aboot left on for the splash: the
 # display still takes over what the bootloader set up
 BOARD_KERNEL_CMDLINE += clk_ignore_unused pd_ignore_unused
+# Most drivers are modules loaded late: do not keep the power domains of a
+# clock controller on for good when one of its consumers fails to probe
+BOARD_KERNEL_CMDLINE += fw_devlink.sync_state=timeout
 # Bring-up: SELinux permissive until the policy is settled
 BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 # Bring-up: the kernel log and the init console shell on the UART and on the
