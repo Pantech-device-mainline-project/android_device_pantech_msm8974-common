@@ -81,5 +81,8 @@
 # /(odm|vendor/odm)/etc rule every domain may read
 /system/vendor/odm/etc(/.*)?						u:object_r:vendor_configs_file:s0
 
+# T-DMB tuner (FC8080)
+/dev/tdmb                                                     u:object_r:tdmb_device:s0
+
 # IMS
 /(vendor|system/vendor)/bin/qmi_pcscf                    u:object_r:qmi_pcscf_exec:s0

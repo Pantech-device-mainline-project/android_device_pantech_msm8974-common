@@ -34,3 +34,6 @@ firmware_directories /vendor/firmware/
 
 # The fingerprint sensor
 /dev/fpc1080              0660   system     system
+
+# T-DMB: the FC8080 tuner, opened by the DMB app (its own uid)
+/dev/tdmb                 0666   system     system

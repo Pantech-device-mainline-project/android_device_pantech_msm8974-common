@@ -1,0 +1,28 @@
+# The T-DMB TV/radio app (org.lineageos.dmb), platform signed. It drives the
+# FC8080 tuner through /dev/tdmb from its JNI library and plays the streams
+# with MediaCodec and AudioTrack.
+type tdmb_app, domain;
+app_domain(tdmb_app)
+net_domain(tdmb_app)
+
+# The framework services an ordinary app with media playback uses
+allow tdmb_app app_api_service:service_manager find;
+allow tdmb_app audioserver_service:service_manager find;
+allow tdmb_app mediaserver_service:service_manager find;
+allow tdmb_app mediametrics_service:service_manager find;
+allow tdmb_app mediaextractor_service:service_manager find;
+
+# MediaCodec: the Codec2 software codecs (mediaswcodec) and the OMX/Codec2
+# HALs of the vendor
+hal_client_domain(tdmb_app, hal_codec2)
+hal_client_domain(tdmb_app, hal_omx)
+hal_client_domain(tdmb_app, hal_allocator)
+
+# Its own data, /data/data/org.lineageos.dmb
+allow tdmb_app app_data_file:dir create_dir_perms;
+allow tdmb_app app_data_file:{ file lnk_file } create_file_perms;
+
+# The tuner
+allow tdmb_app tdmb_device:chr_file { rw_file_perms ioctl };
+# FC8080_IOC_POWER, TUNE, START, STOP, SIGNAL (magic 'F', nr 0-4)
+allowxperm tdmb_app tdmb_device:chr_file ioctl { 0x4600 - 0x4604 };
