@@ -72,7 +72,7 @@ on early-boot
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules \
         qcom_wcnss_pil wcn36xx btqcomsmd qrtr-smd slim-qcom-ngd-ctrl qcom_q6v5_pas \
         qcom_q6v5_mss qcom_bam_dmux qcom_smd_pkt fpc1080 venus-core venus-dec \
-        venus-enc
+        venus-enc fc8080
     start vendor.wlan_mac
     start vendor.tqftpserv
     start vendor.rmtfs
