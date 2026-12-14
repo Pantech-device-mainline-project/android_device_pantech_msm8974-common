@@ -30,6 +30,9 @@ on late-fs
 on post-fs-data
     mkdir /data/vendor 0771 root system
 
+    # sensors
+    mkdir /data/misc/sensors 0775 system system
+
     # qmuxd
     mkdir /dev/socket/qmux_radio 0770 radio radio
     chmod 2770 /dev/socket/qmux_radio
@@ -72,7 +75,8 @@ on early-boot
     exec u:r:vendor_modprobe:s0 -- /vendor/bin/modprobe -a -d /vendor/lib/modules \
         qcom_wcnss_pil wcn36xx btqcomsmd qrtr-smd slim-qcom-ngd-ctrl qcom_q6v5_pas \
         qcom_q6v5_mss qcom_bam_dmux qcom_smd_pkt fpc1080 venus-core venus-dec \
-        venus-enc fc8080
+        venus-enc fc8080 qrtr-msm-ipc qcom-ssc-time
+    start vendor.sensors
     start vendor.wlan_mac
     start vendor.tqftpserv
     start vendor.rmtfs
@@ -95,6 +99,23 @@ service vendor.rmtfs /vendor/bin/rmtfs -o /dev/block/by-name -P -s
     disabled
 
 # The QMI multiplexer of the vendor: the RIL reaches the modem through it
+service vendor.sensors /vendor/bin/sensors.qcom
+    class late_start
+    user root
+    group root
+
+# The HAL lists the sensors only as it starts: leave it to the framework to
+# start, by then the sensor daemon is up
+service vendor.sensors-hal-1-0 /vendor/bin/hw/android.hardware.sensors@1.0-service
+    override
+    interface android.hardware.sensors@1.0::ISensors default
+    class hal
+    user system
+    group system wakelock uhid context_hub
+    capabilities BLOCK_SUSPEND
+    rlimit rtprio 10 10
+    disabled
+
 service vendor.qmuxd /vendor/bin/qmuxd
     class main
     user radio
