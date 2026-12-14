@@ -14,6 +14,11 @@ import /vendor/etc/init/hw/init.qcom.usb.rc
 on early-init
     export MINIGBM_DEBUG nocompression
 
+# There is no kernel console for the console shell of debuggable builds, and
+# while it runs the system warns of a serial console slowing the device down
+on init && property:ro.debuggable=1
+    stop console
+
 on fs
     mount_all /vendor/etc/fstab.qcom --early
     mkdir /mnt/vendor/persist 0771 root system
