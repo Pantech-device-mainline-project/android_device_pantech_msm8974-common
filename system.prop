@@ -7,6 +7,7 @@ ro.config.media_vol_steps=25
 ro.config.vc_call_vol_steps=7
 
 # Graphics
+debug.renderengine.backend=skiavkthreaded
 debug.sf.latch_unsignaled=1
 
 # RIL

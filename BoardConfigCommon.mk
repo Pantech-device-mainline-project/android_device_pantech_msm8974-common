@@ -35,10 +35,13 @@ TARGET_BOOTLOADER_BOARD_NAME := MSM8974
 TARGET_NO_BOOTLOADER := true
 TARGET_NO_RADIOIMAGE := true
 
-# Graphics (Mesa freedreno: GLES on the A330, which turnip does not drive)
+# Graphics (Mesa: GLES from freedreno, Vulkan from doraji, as turnip does not
+# drive the A330)
 BOARD_MESA3D_USES_MESON_BUILD := true
 BOARD_MESA3D_GALLIUM_DRIVERS := freedreno
-TARGET_USES_VULKAN := false
+BOARD_MESA3D_VULKAN_DRIVERS := doraji
+# HWUI renders with Vulkan (ro.hwui.use_vulkan, set by the build system)
+TARGET_USES_VULKAN := true
 
 # Kernel (mainline)
 BOARD_KERNEL_BASE := 0x00000000
