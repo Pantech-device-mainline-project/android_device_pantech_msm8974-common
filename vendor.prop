@@ -2,9 +2,23 @@
 # vendor.prop for msm8974
 #
 
-# VNDK
-ro.vndk.version=current
+# Audio
+ro.hardware.audio.primary=tinyhal
+
+# DRM
+drm.service.enabled=true
+
+# Graphics
+ro.hardware.egl=mesa
+ro.hardware.gralloc=minigbm_msm
+ro.hardware.hwcomposer=drm
+ro.opengles.version=196608
+
+# Media: Codec2 on the DMA-BUF heaps, not the /dev/ion of the camera compat
+# layer
+debug.c2.use_dmabufheaps=1
 
 # RIL
+persist.data.netmgrd.qos.enable=false
+persist.radio.apm_sim_not_pwdn=1
 vendor.rild.libpath=/vendor/lib/libril-qc-qmi-1.so
-vendor.rild.libargs=-d /dev/smd0
