@@ -26,6 +26,7 @@ else
 MSM8974_COMMON_PATH := $(LOCAL_PATH)
 include $(MSM8974_COMMON_PATH)/camera/Android.mk
 include $(MSM8974_COMMON_PATH)/fingerprint/Android.mk
+include $(MSM8974_COMMON_PATH)/gps/Android.mk
 include $(MSM8974_COMMON_PATH)/rootdir/Android.mk
 include $(MSM8974_COMMON_PATH)/wifi/Android.mk
 
