@@ -25,6 +25,12 @@ on fs
     restorecon_recursive /mnt/vendor/persist
     # The sensor daemon takes /persist/sensors only at that real path
     mount none /mnt/vendor/persist /persist bind
+    # The daemon leaves the sensors off without its settings file, which a
+    # wiped persist partition no longer has
+    mkdir /persist/sensors 0775 system system
+    write /persist/sensors/sensors_settings 1
+    chown system system /persist/sensors/sensors_settings
+    chmod 0664 /persist/sensors/sensors_settings
 
     # APN list for the VoLTE of the Korean carriers
     mount none /vendor/etc/msm8974_apns-conf.xml /product/etc/apns-conf.xml bind
