@@ -169,6 +169,11 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.security.keymint-service
 
+# Power: the framework matrix requires the HAL, without which the system warns
+# of an internal problem at every boot
+PRODUCT_PACKAGES += \
+    android.hardware.power-service-qti
+
 # Resolution
 PRODUCT_AAPT_CONFIG := normal
 PRODUCT_AAPT_PREF_CONFIG := xxhdpi
