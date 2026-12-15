@@ -98,9 +98,6 @@ PRODUCT_PACKAGES += \
     libaudioroute \
     libaudio-resampler
 
-PRODUCT_VENDOR_PROPERTIES += \
-    ro.hardware.audio.primary=tinyhal
-
 PRODUCT_COPY_FILES += \
     frameworks/av/media/libeffects/data/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml \
     $(LOCAL_PATH)/audio/audio.msm8974.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio.msm8974.xml \
@@ -245,19 +242,6 @@ PRODUCT_PACKAGES += \
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH)/rro_overlays
 
-# Vendor properties
-PRODUCT_PROPERTY_OVERRIDES += \
-    ro.hardware.egl=mesa \
-    ro.hardware.gralloc=minigbm_msm \
-    ro.hardware.hwcomposer=drm \
-    ro.opengles.version=196608 \
-    debug.sf.latch_unsignaled=1 \
-    ro.sf.disable_triple_buffer=1
-
-# Codec2: the DMA-BUF heaps, not the /dev/ion of the camera compat layer
-PRODUCT_PROPERTY_OVERRIDES += \
-    debug.c2.use_dmabufheaps=1
-
 # Modem: the EFS it reads through rmtfs, the files it fetches by TFTP, and
 # the tool that lists its QMI services
 PRODUCT_SOONG_NAMESPACES += \
@@ -290,15 +274,6 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     libmedia_ril_msm8974 \
     librmnetctl_msm8974
-
-PRODUCT_PROPERTY_OVERRIDES += \
-    vendor.rild.libpath=/vendor/lib/libril-qc-qmi-1.so \
-    ro.telephony.default_network=9 \
-    telephony.lteOnGsmDevice=1 \
-    persist.radio.apm_sim_not_pwdn=1 \
-    ro.telephony.call_ring.multiple=0 \
-    ro.use_data_netmgrd=true \
-    persist.data.netmgrd.qos.enable=false
 
 # Call the proprietary setup
 $(call inherit-product-if-exists, vendor/pantech/msm8974-common/msm8974-common-vendor.mk)
