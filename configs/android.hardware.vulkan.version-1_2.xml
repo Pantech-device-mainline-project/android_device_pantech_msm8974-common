@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 The LineageOS Project
+
+    SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Vulkan 1.2 (0x00402000), which frameworks/native has no file for yet -->
+<permissions>
+    <feature name="android.hardware.vulkan.version" version="4202496" />
+</permissions>
