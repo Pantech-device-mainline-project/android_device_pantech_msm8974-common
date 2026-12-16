@@ -193,6 +193,12 @@ static const uint8_t *find_tlv(const uint8_t *buf, int len, uint8_t type, uint16
     return NULL;
 }
 
+/* "ims", or the likes of "ims.ktfwing.com" */
+static int is_ims_apn(const uint8_t *apn, uint16_t len) {
+    return apn && len >= 3 && !strncasecmp((const char *)apn, "ims", 3) &&
+           (len == 3 || apn[3] == '.');
+}
+
 static void dump_tlvs(const uint8_t *buf, int len) {
     int off = 0, i;
 
@@ -361,7 +367,7 @@ static int cmd_setup(int pco, int imcn, int pdp) {
             continue;
         }
         apn = find_tlv(presp, plen, TLV_APN_NAME, &alen);
-        ims = apn && alen == 3 && !strncasecmp((const char *)apn, "ims", 3);
+        ims = is_ims_apn(apn, alen);
         if (ims && !qdp)
             found = 1;
         if (cmd_set_ims(id[1], ims ? pco : 0, ims ? imcn : 0))
@@ -460,7 +466,8 @@ static int cmd_pcscf(int port) {
     disconnect_wds();
     if (!found)
         return 1;
-    printf("%s\n", pcscf);
+    /* the diag library leaves an unfinished line on stdout */
+    printf("\n%s\n", pcscf);
     return 0;
 }
 
@@ -656,7 +663,7 @@ static int cmd_cache(void) {
         if (!runtime_any_family(resp, &len, 1)) {
             const uint8_t *apn = find_tlv(resp, len, TLV_RT_APN_NAME, &tlen);
             /* the IMS call has the IM CN flag, or at least the ims APN */
-            int ims = apn && tlen == 3 && !strncasecmp((const char *)apn, "ims", 3);
+            int ims = is_ims_apn(apn, tlen);
 
             imcn = find_tlv(resp, len, TLV_RT_IM_CN_FLAG, &tlen);
             if ((imcn && tlen == 1 && imcn[0]) || ims)

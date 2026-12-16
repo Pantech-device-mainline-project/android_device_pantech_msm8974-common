@@ -122,7 +122,9 @@ int runQmiPcscf(const char* const argv[], std::string* out) {
 void imsBeforeSetupDataCall(const char* apn, const char* protocol) {
     int pco, imcn;
 
-    if (!apn || strcasecmp(apn, "ims") || !carrierFlags(&pco, &imcn)) return;
+    // "ims", or "ims.ktfwing.com"
+    if (!apn || strncasecmp(apn, "ims", 3) || (apn[3] && apn[3] != '.')) return;
+    if (!carrierFlags(&pco, &imcn)) return;
 
     /*
      * qcril reuses its own profiles for the calls of any APN and resets them: the
