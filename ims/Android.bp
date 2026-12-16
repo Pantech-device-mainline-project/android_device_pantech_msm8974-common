@@ -9,22 +9,23 @@ prebuilt_etc {
 }
 
 // The Lineage APN list, bind mounted over it by init.target.rc:
-//  - KT, SKT: initial attach on the ims APN (the modem cannot bring up the IMS
-//    PDN by itself after an attach on the internet APN), KT IMS on "IMS"
+//  - KT: initial attach on the internet APN, KT rejects one on "ims" and the
+//    modem falls back to 3G; IMS stays on ims.ktfwing.com
+//  - SKT: initial attach on the ims APN (the modem cannot bring up the IMS PDN
+//    by itself after an attach on the internet APN)
 //  - LG U+: IMS on "ims", IPv6 only, like the stock terminals
 genrule {
     name: "msm8974_apns_conf_gen",
     srcs: [":apns-conf"],
     out: ["msm8974_apns-conf.xml"],
-    cmd: "sed -e '/mcc=\"450\" mnc=\"08\" carrier=\"KT IA\"/s/ apn=\"[^\"]*\"/ apn=\"ims\"/' " +
-        "-e '/mcc=\"450\" mnc=\"08\" carrier=\"KT IMS\"/s/ apn=\"[^\"]*\"/ apn=\"IMS\"/' " +
+    cmd: "sed -e '/mcc=\"450\" mnc=\"08\" carrier=\"KT IA\"/s/ apn=\"[^\"]*\"/ apn=\"lte.ktfwing.com\"/' " +
         "-e '/mcc=\"450\" mnc=\"05\" carrier=\"SKT IA\"/s/ apn=\"[^\"]*\"/ apn=\"ims\"/' " +
         "-e '/mcc=\"450\" mnc=\"06\" carrier=\"LG uplus IMS\"/s/ apn=\"[^\"]*\"/ apn=\"ims\"/' " +
         "-e '/mcc=\"450\" mnc=\"06\" carrier=\"LG uplus IMS\"/s/ protocol=\"[^\"]*\"/ protocol=\"IPV6\"/' " +
         "-e '/mcc=\"450\" mnc=\"06\" carrier=\"LG uplus IMS\"/s/ roaming_protocol=\"[^\"]*\"/ roaming_protocol=\"IPV6\"/' " +
         "$(in) > $(out) && " +
-        "grep -q 'mcc=\"450\" mnc=\"08\" carrier=\"KT IA\" apn=\"ims\"' $(out) && " +
-        "grep -q 'mcc=\"450\" mnc=\"08\" carrier=\"KT IMS\" apn=\"IMS\"' $(out) && " +
+        "grep -q 'mcc=\"450\" mnc=\"08\" carrier=\"KT IA\" apn=\"lte.ktfwing.com\"' $(out) && " +
+        "grep -q 'mcc=\"450\" mnc=\"08\" carrier=\"KT IMS\" apn=\"ims.ktfwing.com\"' $(out) && " +
         "grep -q 'mcc=\"450\" mnc=\"05\" carrier=\"SKT IA\" apn=\"ims\"' $(out) && " +
         "grep -q 'mcc=\"450\" mnc=\"06\" carrier=\"LG uplus IMS\" apn=\"ims\".* protocol=\"IPV6\" roaming_protocol=\"IPV6\"' $(out)",
 }
