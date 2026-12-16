@@ -64,6 +64,12 @@
         <init>
             <ctl name="SLIMBUS_0_RX Audio Mixer MultiMedia1" val="0"/>
             <ctl name="MultiMedia2 Mixer SLIMBUS_0_TX" val="0"/>
+            <ctl name="SLIMBUS_0_RX Voice Mixer VoiceMMode1" val="0"/>
+            <ctl name="VoiceMMode1 Capture Mixer SLIMBUS_0_TX" val="0"/>
+            <ctl name="SLIMBUS_0_RX Voice Mixer VoLTE" val="0"/>
+            <ctl name="VoLTE Capture Mixer SLIMBUS_0_TX" val="0"/>
+            <ctl name="SLIMBUS_0_RX Voice Mixer CS-Voice" val="0"/>
+            <ctl name="CS-Voice Capture Mixer SLIMBUS_0_TX" val="0"/>
             <ctl name="SLIM RX1 MUX" val="ZERO"/>
             <ctl name="SLIM RX2 MUX" val="ZERO"/>
             <ctl name="RX1 MIX1 INP1" val="ZERO"/>
@@ -97,6 +103,36 @@
         </path>
         <path name="pcm_in_dis">
             <ctl name="MultiMedia2 Mixer SLIMBUS_0_TX" val="0"/>
+            <ctl name="SLIM TX7" val="0"/>
+        </path>
+        <path name="voice_mmode1_en">
+            <ctl name="SLIMBUS_0_RX Voice Mixer VoiceMMode1" val="1"/>
+            <ctl name="VoiceMMode1 Capture Mixer SLIMBUS_0_TX" val="1"/>
+        </path>
+        <path name="voice_mmode1_dis">
+            <ctl name="SLIMBUS_0_RX Voice Mixer VoiceMMode1" val="0"/>
+            <ctl name="VoiceMMode1 Capture Mixer SLIMBUS_0_TX" val="0"/>
+        </path>
+        <path name="voice_volte_en">
+            <ctl name="SLIMBUS_0_RX Voice Mixer VoLTE" val="1"/>
+            <ctl name="VoLTE Capture Mixer SLIMBUS_0_TX" val="1"/>
+        </path>
+        <path name="voice_volte_dis">
+            <ctl name="SLIMBUS_0_RX Voice Mixer VoLTE" val="0"/>
+            <ctl name="VoLTE Capture Mixer SLIMBUS_0_TX" val="0"/>
+        </path>
+        <path name="voice_cs_en">
+            <ctl name="SLIMBUS_0_RX Voice Mixer CS-Voice" val="1"/>
+            <ctl name="CS-Voice Capture Mixer SLIMBUS_0_TX" val="1"/>
+        </path>
+        <path name="voice_cs_dis">
+            <ctl name="SLIMBUS_0_RX Voice Mixer CS-Voice" val="0"/>
+            <ctl name="CS-Voice Capture Mixer SLIMBUS_0_TX" val="0"/>
+        </path>
+        <path name="voice_in_en">
+            <ctl name="SLIM TX7" val="1"/>
+        </path>
+        <path name="voice_in_dis">
             <ctl name="SLIM TX7" val="0"/>
         </path>
     </device>
@@ -198,5 +234,50 @@
             rate="48000" period_size="960" period_count="8">
         <enable path="pcm_in_en"/>
         <disable path="pcm_in_dis"/>
+    </stream>
+
+    <!--
+         Call volume and microphone mute: the volume lowers the digital gain
+         of the interpolators a call plays on (earpiece and left headphone
+         RX1, right headphone RX2, loudspeaker RX7) by up to 30 dB; the DSP
+         mutes the microphone of calls.
+    -->
+    <stream name="global" type="hw" dir="out">
+        <set name="voice volume ctls"
+             val="RX1 Digital Volume,RX2 Digital Volume,RX7 Digital Volume"/>
+        <set name="voice volume max db" val="0"/>
+        <set name="voice volume range db" val="30"/>
+        <set name="voice mute ctl" val="Voice Tx Mute"/>
+    </stream>
+
+    <!--
+         Voice calls: the modem and the DSP carry the audio. The HAL opens both
+         directions of the front end of the session the radio interface layer
+         names (vsid, in hex) to start it on SLIMBUS_0.
+    -->
+    <stream name="voice call 11C05000" type="hw" dir="out">
+        <enable path="voice_mmode1_en"/>
+        <disable path="voice_mmode1_dis"/>
+        <set name="card" val="0"/>
+        <set name="device" val="3"/>
+    </stream>
+
+    <stream name="voice call 10C02000" type="hw" dir="out">
+        <enable path="voice_volte_en"/>
+        <disable path="voice_volte_dis"/>
+        <set name="card" val="0"/>
+        <set name="device" val="4"/>
+    </stream>
+
+    <stream name="voice call 10C01000" type="hw" dir="out">
+        <enable path="voice_cs_en"/>
+        <disable path="voice_cs_dis"/>
+        <set name="card" val="0"/>
+        <set name="device" val="5"/>
+    </stream>
+
+    <stream name="voice call mic" type="hw" dir="in">
+        <enable path="voice_in_en"/>
+        <disable path="voice_in_dis"/>
     </stream>
 </audiohal>
