@@ -83,6 +83,19 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.camera.front.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.front.xml \
     device/pantech/msm8974-common/configs/media_profiles_V1_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles_V1_0.xml
 
+# Video: the Venus H.264 encoder of the mainline kernel through the V4L2
+# Codec2 HAL, which the camera records through
+PRODUCT_SOONG_NAMESPACES += external/v4l2_codec2
+
+PRODUCT_COPY_FILES += \
+    device/pantech/msm8974-common/configs/media_codecs_c2_venus.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_c2.xml \
+    device/pantech/msm8974-common/configs/seccomp/android.hardware.media.c2-extended-seccomp_policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/android.hardware.media.c2-extended-seccomp_policy
+
+PRODUCT_PACKAGES += \
+    android.hardware.media.c2@1.2-service-v4l2 \
+    libavservices_minijail.vendor \
+    libc2plugin_store
+
 # Features the device cannot back yet
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/msm8974-unavailable-features.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/msm8974-unavailable-features.xml

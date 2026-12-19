@@ -150,6 +150,17 @@ service vendor.tqftpserv /vendor/bin/tqftpserv
     disabled
 
 # The camera daemon of the hammerhead blobs; its sockets are /data/cam_socket*
+# Venus V4L2 Codec2 HAL: in the camera group that owns the /dev/video* nodes
+# the Venus codecs share with the camera
+service android-hardware-media-c2-v4l2-hal-1-2 /vendor/bin/hw/android.hardware.media.c2@1.2-service-v4l2-32
+    override
+    class hal
+    user media
+    group mediadrm drmrpc camera
+    ioprio rt 4
+    task_profiles ProcessCapacityHigh
+    setenv MESA_GLSL_CACHE_DISABLE 1
+
 service vendor.qcamerasvr /vendor/bin/mm-qcamera-daemon
     class hal
     user camera
