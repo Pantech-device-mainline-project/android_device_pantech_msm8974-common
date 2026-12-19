@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
     The Venus H.264 encoder of the mainline kernel through the V4L2 Codec2
-    HAL: 1080p30 at most on the MSM8974 (media_codecs.xml of the stock
-    firmware). The decoders stay on the Codec2 software codecs.
+    HAL, with the limits the OMX encoder of the msm8974 devices declares:
+    up to 4096x2160 and 972000 macroblocks a second (2160p30, 1080p60).
+    The decoders stay on the Codec2 software codecs.
 -->
 <MediaCodecs>
     <Encoders>
         <MediaCodec name="c2.v4l2.avc.encoder" type="video/avc">
-            <Limit name="size" min="96x64" max="1920x1088" />
+            <Limit name="size" min="96x64" max="4096x2160" />
             <Limit name="alignment" value="2x2" />
             <Limit name="block-size" value="16x16" />
-            <Limit name="block-count" range="1-8160" />
-            <Limit name="blocks-per-second" range="1-244800" />
-            <Limit name="bitrate" range="1-40000000" />
+            <Limit name="block-count" range="1-34560" />
+            <Limit name="blocks-per-second" range="1-972000" />
+            <Limit name="bitrate" range="1-100000000" />
             <Limit name="concurrent-instances" max="8" />
         </MediaCodec>
     </Encoders>
