@@ -13,7 +13,10 @@ ro.hardware.egl=mesa
 ro.hardware.vulkan=doraji
 ro.hardware.gralloc=minigbm_msm
 ro.hardware.hwcomposer=drm
-ro.opengles.version=196608
+ro.opengles.version=196609
+# Mesa reports GLES 3.0 until every 3.1 feature is in; compute, storage
+# buffers and images are, which is what the 3.1 apps use
+vendor.mesa.gles.version.override=3.1
 
 # Media: Codec2 on the DMA-BUF heaps, not the /dev/ion of the camera compat
 # layer
