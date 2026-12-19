@@ -13,6 +13,10 @@ genfscon proc /sys/vm/dirty_writeback_centisecs				u:object_r:proc_dirty:s0
 # The panel backlight the lights HAL sets
 genfscon sysfs /devices/platform/soc/fd900000.display-subsystem/fd922800.dsi/fd922800.dsi.0/backlight	u:object_r:sysfs_leds:s0
 
+# Venus: the V4L2 Codec2 HAL finds its nodes by their names, labelled as
+# the legacy policy labels those of the downstream video driver
+genfscon sysfs /devices/platform/soc/fdc00000.video-codec/video4linux	u:object_r:sysfs_graphics:s0
+
 # BQ24192 charger, MAX17058 fuel gauge
 genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/power_supply	u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-1/1-0036/power_supply	u:object_r:sysfs_batteryinfo:s0

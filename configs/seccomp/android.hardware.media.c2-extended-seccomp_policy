@@ -1,0 +1,18 @@
+# Syscalls the V4L2 Codec2 HAL makes beyond the default codec2 policy (arm)
+epoll_create1: 1
+epoll_ctl: 1
+epoll_pwait: 1
+eventfd2: 1
+getcwd: 1
+prlimit64: 1
+pselect6: 1
+statfs64: 1
+sysinfo: 1
+# The buffer pool that recycles the output of byte buffer clients
+recvfrom: 1
+sendmsg: 1
+setsockopt: 1
+# Mesa, which converts RGBA frames for the encoder on the GPU
+mkdirat: 1
+sched_getaffinity: 1
+sched_setscheduler: 1

@@ -22,6 +22,14 @@ vendor.mesa.gles.version.override=3.1
 # layer
 debug.c2.use_dmabufheaps=1
 
+# Persistent input surfaces, which the camera records through, come from the
+# OMX service unless Codec2 makes them, and there is no OMX service: have the
+# framework make them in process
+debug.stagefright.c2inputsurface=-1
+# The block pools and instances of the V4L2 Codec2 HAL, as on the ef71
+debug.stagefright.c2-poolmask=0xf50000
+ro.vendor.v4l2_codec2.encode_concurrent_instances=8
+
 # IMS: ms from the playback of a call to its echo in the microphone, for phh IMS
 persist.vendor.ims.echo_delay=240
 

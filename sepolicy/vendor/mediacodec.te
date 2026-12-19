@@ -1,0 +1,2 @@
+# The V4L2 Codec2 service finds the Venus nodes by their sysfs names
+r_dir_file(mediacodec, sysfs_graphics)
