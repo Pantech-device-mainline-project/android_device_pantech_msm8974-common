@@ -32,6 +32,9 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.*/
 
 #include "qomx_core.h"
 
+#include <android/api-level.h>
+#include <dlfcn.h>
+
 #define BUFF_SIZE 255
 
 static omx_core_t *g_omxcore;
@@ -44,6 +47,31 @@ static const comp_info_t g_comp_info[] =
 
 static int get_idx_from_handle(OMX_IN OMX_HANDLETYPE *ahComp, int *acompIndex,
   int *ainstanceIndex);
+
+/*==============================================================================
+* Function : load_comp_lib
+* Description: libmmjpeg.so, which the JPEG encoder needs, has text
+* relocations. The linker refuses them when the process targets API 23 or
+* later, so load the component as an API 22 process and restore the target
+* afterwards.
+==============================================================================*/
+static void *load_comp_lib(const char *name)
+{
+  typedef void (*set_sdk_t)(int);
+  set_sdk_t set_sdk = (set_sdk_t)dlsym(RTLD_DEFAULT,
+    "__loader_android_set_application_target_sdk_version");
+  int sdk = android_get_application_target_sdk_version();
+  void *handle;
+
+  if (set_sdk && sdk > 22)
+    set_sdk(22);
+  handle = dlopen(name, RTLD_NOW | RTLD_NODELETE);
+  if (set_sdk && sdk > 22)
+    set_sdk(sdk);
+  if (!handle)
+    ALOGE("%s: %s", __func__, dlerror());
+  return handle;
+}
 
 /*==============================================================================
 * Function : OMX_Init
@@ -192,7 +220,7 @@ OMX_API OMX_ERRORTYPE OMX_APIENTRY OMX_GetHandle(
     /* The JPEG components leave pthread TLS destructors registered after
      * ComponentDeInit: keep their code mapped until the process exits, so
      * that the camera threads can run them when they exit */
-    p_core_comp->lib_handle = dlopen(p_core_comp->lib_name, RTLD_NOW | RTLD_NODELETE);
+    p_core_comp->lib_handle = load_comp_lib(p_core_comp->lib_name);
     if (NULL == p_core_comp->lib_handle) {
       ALOGE("%s:%d] Cannot load the library", __func__, __LINE__);
       rc = OMX_ErrorInvalidComponent;
