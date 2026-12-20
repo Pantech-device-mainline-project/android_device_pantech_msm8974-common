@@ -747,7 +747,8 @@ QCamera3Memory* QCamera3RegularChannel::getStreamBufs(uint32_t /*len*/)
     return &mMemory;
 }
 
-int QCamera3RegularChannel::kMaxBuffers = 7;
+/* Room for the requests in flight at 60 fps and above, see kMaxInFlightHighFps */
+int QCamera3RegularChannel::kMaxBuffers = 14;
 
 QCamera3MetadataChannel::QCamera3MetadataChannel(uint32_t cam_handle,
                     mm_camera_ops_t *cam_ops,

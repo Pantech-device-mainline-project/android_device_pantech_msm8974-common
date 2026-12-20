@@ -223,6 +223,13 @@ camera3_device_ops_t QCamera3HardwareInterface::mCameraOps = {
 };
 
 int QCamera3HardwareInterface::kMaxInFlight = 5;
+/*
+ * At 60 fps and above, 5 requests in flight do not cover the time the
+ * daemon takes to return a result, so the framework cannot send the next
+ * request in time and the daemon drops the frame that has none. Allow more
+ * requests in flight then; the streams have room for them.
+ */
+int QCamera3HardwareInterface::kMaxInFlightHighFps = 12;
 
 /*===========================================================================
  * FUNCTION   : QCamera3HardwareInterface
@@ -277,6 +284,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId,
 
     pthread_cond_init(&mRequestCond, NULL);
     mPendingRequest = 0;
+    mMaxInFlight = kMaxInFlight;
     mCurrentRequestId = -1;
     pthread_mutex_init(&mMutex, NULL);
 
@@ -988,6 +996,7 @@ int QCamera3HardwareInterface::configureStreams(
     mPendingBuffersMap.mPendingBufferList.clear();
 
     mFirstRequest = true;
+    mMaxInFlight = kMaxInFlight;
     mCropRegionSet = false;
 
     //Get min frame duration for this streams configuration
@@ -1672,6 +1681,8 @@ void QCamera3HardwareInterface::setHfrMode(const CameraMetadata &meta)
         hfr = CAM_HFR_MODE_90FPS;
     else if (fps_range.max_fps >= 60)
         hfr = CAM_HFR_MODE_60FPS;
+    if (hfr != CAM_HFR_MODE_OFF)
+        mMaxInFlight = kMaxInFlightHighFps;
     AddSetMetaEntryToBatch(mParameters, CAM_INTF_PARM_HFR, sizeof(hfr), &hfr);
     AddSetMetaEntryToBatch(mParameters, CAM_INTF_PARM_FPS_RANGE,
             sizeof(fps_range), &fps_range);
@@ -1996,7 +2007,7 @@ int QCamera3HardwareInterface::processCaptureRequest(
     //Block on conditional variable
 
     mPendingRequest++;
-    while (mPendingRequest >= kMaxInFlight) {
+    while (mPendingRequest >= mMaxInFlight) {
         if (!isValidTimeout) {
             ALOGV("%s: Blocking on conditional wait", __func__);
             pthread_cond_wait(&mRequestCond, &mMutex);
@@ -4247,7 +4258,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
                       avail_testpattern_modes,
                       size);
 
-    uint8_t max_pipeline_depth = kMaxInFlight + EMPTY_PIPELINE_DELAY;
+    uint8_t max_pipeline_depth = kMaxInFlightHighFps + EMPTY_PIPELINE_DELAY;
     staticInfo.update(ANDROID_REQUEST_PIPELINE_MAX_DEPTH,
                       &max_pipeline_depth,
                       1);

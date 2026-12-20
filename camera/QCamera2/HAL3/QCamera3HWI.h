@@ -226,6 +226,7 @@ public:
             char (&flashNode)[QCAMERA_MAX_FILEPATH_LENGTH]);
 public:
     static int kMaxInFlight;
+    static int kMaxInFlightHighFps;
 private:
     camera3_device_t   mCameraDevice;
     uint8_t            mCameraId;
@@ -304,6 +305,7 @@ private:
     PendingBuffersMap mPendingBuffersMap;
     pthread_cond_t mRequestCond;
     int mPendingRequest;
+    int mMaxInFlight;
     int32_t mCurrentRequestId;
     camera3_capture_result_t *mLoopBackResult;
     nsecs_t mLoopBackTimestamp;
