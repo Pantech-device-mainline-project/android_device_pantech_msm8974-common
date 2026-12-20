@@ -3662,6 +3662,11 @@ int QCamera3HardwareInterface::initCapabilities(int cameraId)
     memcpy(gCamCapability[cameraId], DATA_PTR(capabilityHeap,0),
                                         sizeof(cam_capability_t));
     addVideoCapabilities(gCamCapability[cameraId]);
+    /* The daemon reports a flash for the front camera too, though no LED is
+     * wired to its sensor, and then never finishes a precapture sequence
+     * that asks for the flash */
+    if (gCamCapability[cameraId]->position == CAM_POSITION_FRONT)
+        gCamCapability[cameraId]->flash_available = 0;
     rc = 0;
 
 query_failed:
