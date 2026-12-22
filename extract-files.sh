@@ -66,6 +66,30 @@ function blob_fixup() {
             printf '\x08' | dd of="${2}" bs=1 seek=$((0x2fb68)) count=1 \
                 conv=notrunc 2>/dev/null
             ;;
+        vendor/firmware/libpn547_fw.so | vendor/firmware/libpn547_fw_platform.so | vendor/firmware/libpn547_pku.so)
+            # Text relocations, which the linker refuses: the only one is the
+            # literal of __on_dlclose that holds the address of __dso_handle.
+            # Load it PC relative (ldr r0, [pc, #4]; add r0, pc, r0, literal
+            # minus its own address), make the relocation R_ARM_NONE and
+            # drop DT_TEXTREL (now DT_BIND_NOW) and DF_TEXTREL.
+            if [ "${1##*/}" = libpn547_fw.so ]; then
+                set -- "${1}" "${2}" 0x404 '\x10\x94' 0x3d0 0x10bc 0x10d0 '\x02'
+            elif [ "${1##*/}" = libpn547_pku.so ]; then
+                set -- "${1}" "${2}" 0x3dc '\xb8\xa4' 0x360 0xf98 0xfac '\x0a'
+            else
+                set -- "${1}" "${2}" 0x3dc '\x48\x1d' 0x360 0xf98 0xfac '\x0a'
+            fi
+            printf '\x04\x00\x9f\xe5\x00\x00\x8f\xe0' | dd of="${2}" bs=1 \
+                seek=$((${3})) count=8 conv=notrunc 2>/dev/null
+            printf "${4}" | dd of="${2}" bs=1 seek=$((${3} + 12)) count=2 \
+                conv=notrunc 2>/dev/null
+            printf '\x00' | dd of="${2}" bs=1 seek=$((${5})) count=1 \
+                conv=notrunc 2>/dev/null
+            printf '\x18' | dd of="${2}" bs=1 seek=$((${6})) count=1 \
+                conv=notrunc 2>/dev/null
+            printf "${8}" | dd of="${2}" bs=1 seek=$((${7})) count=1 \
+                conv=notrunc 2>/dev/null
+            ;;
         vendor/bin/mm-qcamera-daemon)
             # Its sockets in /dev/socket/cam: only init may write the root of
             # /data. The same length, the HAL connects there too.
