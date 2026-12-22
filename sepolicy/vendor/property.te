@@ -1,2 +1,10 @@
 # Mesa options (vendor.mesa.*), read by every process using the GPU
 vendor_public_prop(vendor_mesa_prop)
+
+# The QoS switch of netmgrd, set in vendor.prop
+vendor_internal_prop(vendor_netmgrd_prop)
+
+# Camera sensor output size, from the sensor libraries to the HAL
+vendor_internal_prop(vendor_camera_sensor_prop)
+# Camera session details, from the HAL to the sensor libraries
+vendor_internal_prop(vendor_camera_hal_prop)

@@ -1,0 +1,8 @@
+# The legacy GPS HAL talks to the modem through qmuxd
+qmux_socket(hal_gnss_default)
+# It probes the network interfaces, which a HAL may not
+dontaudit hal_gnss_default self:udp_socket { create ioctl };
+# gps.conf and flp.conf in /system/etc, where the legacy HAL looks for them
+typeattribute hal_gnss_default vendor_executes_system_violators;
+allow hal_gnss_default system_file:file r_file_perms;
+get_prop(hal_gnss_default, vendor_netmgrd_prop)

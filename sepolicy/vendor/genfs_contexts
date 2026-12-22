@@ -17,9 +17,10 @@ genfscon sysfs /devices/platform/soc/fd900000.display-subsystem/fd922800.dsi/fd9
 # the legacy policy labels those of the downstream video driver
 genfscon sysfs /devices/platform/soc/fdc00000.video-codec/video4linux	u:object_r:sysfs_graphics:s0
 
-# BQ24192 charger, MAX17058 fuel gauge
+# BQ24192 charger, MAX17058 fuel gauge (numbered as the vendor kernel does)
 genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/power_supply	u:object_r:sysfs_batteryinfo:s0
-genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-1/1-0036/power_supply	u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-5/5-0036/power_supply	u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc/f9200000.usb/power_supply	u:object_r:sysfs_batteryinfo:s0
 
 # RTC
 genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pmic@0:rtc@6000/rtc	u:object_r:sysfs_rtc:s0
@@ -35,3 +36,44 @@ genfscon sysfs /devices/platform/soc/f9824900.mmc/mmc_host/mmc0/mmc0:0001/block/
 
 # The backlight class directory the composer lists
 genfscon sysfs /class/backlight	u:object_r:sysfs_leds:s0
+
+# eMMC revision
+genfscon sysfs /devices/platform/soc/f9824900.mmc/mmc_host/mmc0/mmc0:0001/rev	u:object_r:sysfs_emmc:s0
+
+# PM8941 indicator LEDs, the button backlight
+genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-01/fc4cf000.spmi:pm8941@1:pwm/leds	u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc/f9966000.i2c/i2c-10/10-0060/leds	u:object_r:sysfs_leds:s0
+
+# Remote processors rmtfs and tqftpserv look up
+genfscon sysfs /class/remoteproc	u:object_r:vendor_sysfs_remoteproc:s0
+genfscon sysfs /devices/platform/soc/fb204000.remoteproc/remoteproc	u:object_r:vendor_sysfs_remoteproc:s0
+genfscon sysfs /devices/platform/soc/fb204000.remoteproc/modalias	u:object_r:vendor_sysfs_remoteproc:s0
+genfscon sysfs /devices/platform/soc/fe200000.remoteproc/remoteproc	u:object_r:vendor_sysfs_remoteproc:s0
+genfscon sysfs /devices/platform/soc/fe200000.remoteproc/modalias	u:object_r:vendor_sysfs_remoteproc:s0
+genfscon sysfs /devices/platform/soc/fc880000.remoteproc/remoteproc	u:object_r:vendor_sysfs_remoteproc:s0
+genfscon sysfs /devices/platform/soc/fc880000.remoteproc/modalias	u:object_r:vendor_sysfs_remoteproc:s0
+
+# The rmtfs shared memory
+genfscon sysfs /class/rmtfs	u:object_r:vendor_sysfs_rmtfs:s0
+genfscon sysfs /devices/platform/fd80000.rmtfs/rmtfs	u:object_r:vendor_sysfs_rmtfs:s0
+
+# Wakeup sources
+genfscon sysfs /devices/platform/gpio-keys/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/fc4a9000.thermal-sensor/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pm8941@0:rtc@6000/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pm8941@0:rtc@6000/rtc/rtc0/alarmtimer.0.auto/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pm8941@0:pon@800/fc4cf000.spmi:pm8941@0:pon@800:pwrkey/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pm8941@0:usb-detect@900/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9200000.usb/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9200000.usb/power_supply/usb/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/fe200000.remoteproc/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/fc880000.remoteproc/fc880000.remoteproc:bam-dmux/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/power_supply/bq24190-charger/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/power_supply/bq24190-battery/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-5/5-0036/power_supply/battery/wakeup	u:object_r:sysfs_wakeup:s0
+# The SMD channels of the modem, under its remote processor numbered as it
+# probes
+genfscon sysfs /devices/platform/soc/fc880000.remoteproc/remoteproc/remoteproc0/remoteproc0:smd-edge	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/fc880000.remoteproc/remoteproc/remoteproc1/remoteproc1:smd-edge	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/fc880000.remoteproc/remoteproc/remoteproc2/remoteproc2:smd-edge	u:object_r:sysfs_wakeup:s0

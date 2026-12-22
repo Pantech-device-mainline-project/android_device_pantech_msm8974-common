@@ -90,3 +90,35 @@
 
 # IMS
 /(vendor|system/vendor)/bin/qmi_pcscf                    u:object_r:qmi_pcscf_exec:s0
+
+# Modem services of the mainline kernel
+/dev/qcom_rmtfs_mem[0-9]+                                u:object_r:rmtfs_device:s0
+/(vendor|system/vendor)/bin/rmtfs                        u:object_r:rmtfs_exec:s0
+/(vendor|system/vendor)/bin/tqftpserv                    u:object_r:tqftpserv_exec:s0
+/data/vendor/readonly(/.*)?                              u:object_r:tqftpserv_vendor_data_file:s0
+/data/vendor/readwrite(/.*)?                             u:object_r:tqftpserv_vendor_data_file:s0
+/data/vendor/tmp(/.*)?                                   u:object_r:tqftpserv_vendor_data_file:s0
+
+# Bluetooth and Wi-Fi addresses from the serial number
+/(vendor|system/vendor)/bin/set_bdaddr\.sh               u:object_r:set_bdaddr_exec:s0
+/(vendor|system/vendor)/bin/hw/bdaddr                    u:object_r:set_bdaddr_exec:s0
+/(vendor|system/vendor)/bin/init\.msm8974\.wlan_mac\.sh  u:object_r:qti_init_shell_exec:s0
+
+# Lights and vibrator
+/(vendor|system/vendor)/bin/hw/android\.hardware\.lights-service\.ef63        u:object_r:hal_light_default_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.vibrator-service\.msm8974   u:object_r:hal_vibrator_default_exec:s0
+
+# Sensors: the legacy daemon takes /persist/sensors at that real path
+/persist/sensors(/.*)?                                   u:object_r:sensors_persist_file:s0
+
+# Camera: the libraries TARGET_LD_SHIM_LIBS names, the sockets of the daemon
+/(vendor|system/vendor)/lib/libmmcamera2_sensor_modules\.so   u:object_r:vendor_shim_target_file:s0
+/(vendor|system/vendor)/lib/libmmcamera2_isp_modules\.so      u:object_r:vendor_shim_target_file:s0
+/(vendor|system/vendor)/lib/libmmcamera2_imglib_modules\.so   u:object_r:vendor_shim_target_file:s0
+/dev/socket/cam(/.*)?                                    u:object_r:camera_socket:s0
+
+# Vulkan, preloaded by the zygote
+/(vendor|system/vendor)/lib(64)?/hw/vulkan\.doraji\.so   u:object_r:same_process_hal_file:s0
+
+# FPC1080 fingerprint sensor
+/dev/fpc1080                                             u:object_r:fpc1080_device:s0

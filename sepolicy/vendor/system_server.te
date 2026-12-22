@@ -1,0 +1,4 @@
+# InputReader looks at the LEDs of the touch key device, the button
+# backlight the lights HAL drives
+dontaudit system_server sysfs_leds:dir r_dir_perms;
+dontaudit system_server sysfs_leds:file r_file_perms;

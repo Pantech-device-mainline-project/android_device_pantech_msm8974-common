@@ -1,0 +1,2 @@
+# No keys for the module signatures
+dontaudit vendor_modprobe self:key write;

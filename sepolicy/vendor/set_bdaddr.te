@@ -1,0 +1,16 @@
+# Sets the Bluetooth address of hci0 from the serial number
+type set_bdaddr, domain;
+type set_bdaddr_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(set_bdaddr)
+
+allow set_bdaddr proc_cmdline:file r_file_perms;
+allow set_bdaddr self:bluetooth_socket { bind create read write };
+allow set_bdaddr self:capability net_admin;
+allow set_bdaddr set_bdaddr_exec:file rx_file_perms;
+allow set_bdaddr vendor_shell_exec:file rx_file_perms;
+allow set_bdaddr vendor_toolbox_exec:file rx_file_perms;
+# awk is a binary of its own
+allow set_bdaddr vendor_file:file rx_file_perms;
+
+# It walks the root on its way to the serial number
+dontaudit set_bdaddr rootfs:dir r_dir_perms;

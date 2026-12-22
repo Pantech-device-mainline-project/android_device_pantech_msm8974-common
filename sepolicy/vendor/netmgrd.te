@@ -1,0 +1,6 @@
+# netmgrd runs ndc and iptables from /system through the shell
+typeattribute netmgrd vendor_executes_system_violators;
+allow netmgrd system_file:file { execute execute_no_trans getattr lock map open read };
+allow netmgrd shell_exec:file rx_file_perms;
+allow netmgrd toolbox_exec:file rx_file_perms;
+get_prop(netmgrd, vendor_netmgrd_prop)

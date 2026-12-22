@@ -57,8 +57,6 @@ BOARD_KERNEL_CMDLINE += clk_ignore_unused pd_ignore_unused
 # Most drivers are modules loaded late: do not keep the power domains of a
 # clock controller on for good when one of its consumers fails to probe
 BOARD_KERNEL_CMDLINE += fw_devlink.sync_state=timeout
-# Bring-up: SELinux permissive until the policy is settled
-BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 # No kernel console: the stdout-path of the DT would put one on the UART, which
 # slows printk down and starts the console shell of init. pstore still keeps
 # the kernel log across a reset.

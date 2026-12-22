@@ -14,3 +14,12 @@ type vendor_sysfs_read_ahead, fs_type, sysfs_type;
 # T-DMB tuner (FC8080)
 type tdmb_device, dev_type;
 type qmi_pcscf_exec, exec_type, vendor_file_type, file_type;
+
+# The camera libraries TARGET_LD_SHIM_LIBS names
+type vendor_shim_target_file, vendor_file_type, file_type;
+
+# mm-qcamera-daemon
+type camera_socket, file_type;
+
+# FPC1080 fingerprint sensor
+type fpc1080_device, dev_type;

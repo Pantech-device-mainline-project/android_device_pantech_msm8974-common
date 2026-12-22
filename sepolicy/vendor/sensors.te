@@ -1,0 +1,7 @@
+# The registry of the legacy daemon in /data/misc/sensors
+typeattribute sensors data_between_core_and_vendor_violators;
+allow sensors sensors_misc_data_file:dir create_dir_perms;
+allow sensors sensors_misc_data_file:file create_file_perms;
+# Its sensor list in /system/etc, where the legacy daemon looks for it
+typeattribute sensors vendor_executes_system_violators;
+allow sensors system_file:file r_file_perms;

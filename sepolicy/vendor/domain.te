@@ -3,3 +3,20 @@ get_prop(domain, vendor_mesa_prop)
 
 # Mesa looks at the primary node too before taking the render node
 dontaudit { appdomain bootanim system_server } graphics_device:chr_file getattr;
+# The linker of every process checks the paths of the libraries
+# TARGET_LD_SHIM_LIBS names, three camera libraries of mm-qcamera-daemon
+dontaudit domain vendor_shim_target_file:file { getattr read };
+
+# The legacy blobs look up properties no one sets: those of default_prop,
+# persist.radio.* of radio_prop, and of system_prop
+dontaudit {
+    hal_gnss_default
+    hal_sensors_default
+    netmgrd
+    qmuxd
+    rild
+    sensors
+    vendor_init
+} default_prop:file r_file_perms;
+dontaudit { netmgrd qmuxd } radio_prop:file r_file_perms;
+dontaudit hal_gnss_default system_prop:file r_file_perms;

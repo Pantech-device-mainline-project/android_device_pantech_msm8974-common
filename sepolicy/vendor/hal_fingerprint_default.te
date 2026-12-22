@@ -1,0 +1,5 @@
+allow hal_fingerprint_default fpc1080_device:chr_file rw_file_perms;
+# The templates of the legacy HAL in /data/fpdata
+typeattribute hal_fingerprint_default data_between_core_and_vendor_violators;
+allow hal_fingerprint_default fingerprintd_data_file:dir create_dir_perms;
+allow hal_fingerprint_default fingerprintd_data_file:file create_file_perms;

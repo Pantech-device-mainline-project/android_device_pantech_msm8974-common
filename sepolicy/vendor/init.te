@@ -6,3 +6,5 @@ dontaudit init { debugfs_bootreceiver_tracing debugfs_wifi_tracing }:dir { add_n
 
 # The discard limit init.rc sets on the disk of userdata
 allow init sysfs_emmc:file w_file_perms;
+# The APN list of the Korean carriers mounted over that of the product
+allow init system_file:file mounton;

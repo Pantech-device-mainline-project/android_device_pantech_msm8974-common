@@ -1,0 +1,2 @@
+# fsck.exfat looks at the start sector of the SD card partition
+dontaudit fsck_untrusted sysfs:file read;

@@ -1,1 +1,4 @@
 /system_ext/bin/ims_reattach    u:object_r:ims_reattach_exec:s0
+
+# The registry of the legacy sensor daemon
+/data/misc/sensors(/.*)?		u:object_r:sensors_misc_data_file:s0

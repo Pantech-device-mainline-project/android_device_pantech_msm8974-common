@@ -1,0 +1,7 @@
+# init.msm8974.wlan_mac.sh: the MAC address of wlan0 from the serial number
+allow qti_init_shell proc_cmdline:file r_file_perms;
+allow qti_init_shell sysfs_net:dir r_dir_perms;
+allow qti_init_shell sysfs_net:file r_file_perms;
+allow qti_init_shell self:capability net_admin;
+allow qti_init_shell self:udp_socket { create ioctl };
+allowxperm qti_init_shell self:udp_socket ioctl { SIOCGIFFLAGS SIOCSIFFLAGS SIOCSIFHWADDR };

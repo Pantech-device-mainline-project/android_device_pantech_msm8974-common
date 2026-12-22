@@ -1,0 +1,6 @@
+# The modem services of the mainline kernel: rmtfs serves the EFS partitions
+# to the modem, tqftpserv the files it fetches by TFTP
+type rmtfs_device, dev_type;
+type tqftpserv_vendor_data_file, file_type, data_file_type, mlstrustedobject;
+type vendor_sysfs_remoteproc, fs_type, sysfs_type;
+type vendor_sysfs_rmtfs, fs_type, sysfs_type;

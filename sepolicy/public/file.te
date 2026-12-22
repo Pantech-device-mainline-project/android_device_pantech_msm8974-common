@@ -1,2 +1,5 @@
 # The eMMC: its revision and statistics, the queue limits init sets
 type sysfs_emmc, fs_type, sysfs_type;
+
+# /data/misc/sensors, where the legacy sensor daemon keeps its registry
+type sensors_misc_data_file, file_type, data_file_type, core_data_file_type;

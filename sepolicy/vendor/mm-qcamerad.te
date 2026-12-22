@@ -1,0 +1,7 @@
+# Its sockets, in /dev/socket/cam (the blob is patched off /data, whose root
+# only init may write)
+allow mm-qcamerad camera_socket:dir rw_dir_perms;
+allow mm-qcamerad camera_socket:sock_file create_file_perms;
+
+set_prop(mm-qcamerad, vendor_camera_sensor_prop)
+get_prop(mm-qcamerad, vendor_camera_hal_prop)

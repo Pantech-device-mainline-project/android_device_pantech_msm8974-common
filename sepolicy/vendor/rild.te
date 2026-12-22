@@ -4,3 +4,10 @@ allow rild qmi_pcscf_exec:file rx_file_perms;
 allow rild tee_device:chr_file getattr;
 
 get_prop(rild, vendor_rild_libpath_prop)
+
+# The legacy qcril keeps its database in /data/misc/radio
+typeattribute rild data_between_core_and_vendor_violators;
+allow rild radio_core_data_file:dir create_dir_perms;
+allow rild radio_core_data_file:file create_file_perms;
+allow rild system_data_file:dir getattr;
+get_prop(rild, vendor_netmgrd_prop)

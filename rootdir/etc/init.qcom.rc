@@ -31,6 +31,7 @@ on fs
     write /persist/sensors/sensors_settings 1
     chown system system /persist/sensors/sensors_settings
     chmod 0664 /persist/sensors/sensors_settings
+    restorecon_recursive /persist/sensors
 
     # APN list for the VoLTE of the Korean carriers
     mount none /vendor/etc/msm8974_apns-conf.xml /product/etc/apns-conf.xml bind
