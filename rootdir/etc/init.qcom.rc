@@ -82,6 +82,9 @@ on boot
     chown system system /sys/class/backlight/fd922800.dsi.0/brightness
     chmod 0664 /sys/class/backlight/fd922800.dsi.0/brightness
 
+    # The sockets of the camera daemon, which runs as camera
+    mkdir /dev/socket/cam 0770 camera camera
+
 # The drivers that load firmware from /vendor/firmware or the modem partition
 # are modules: load them once the partitions are mounted
 on early-boot
@@ -150,7 +153,7 @@ service vendor.tqftpserv /vendor/bin/tqftpserv
     stdio_to_kmsg
     disabled
 
-# The camera daemon of the hammerhead blobs; its sockets are /data/cam_socket*
+# The camera daemon of the hammerhead blobs; its sockets are in /dev/socket/cam
 # Venus V4L2 Codec2 HAL: in the camera group that owns the /dev/video* nodes
 # the Venus codecs share with the camera
 service android-hardware-media-c2-v4l2-hal-1-2 /vendor/bin/hw/android.hardware.media.c2@1.2-service-v4l2-32

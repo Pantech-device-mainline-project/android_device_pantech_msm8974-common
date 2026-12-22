@@ -54,6 +54,11 @@ function blob_fixup() {
             printf '\x00\xbf\x00\xbf' | dd of="${2}" bs=1 seek=$((0xaa3e)) \
                 count=4 conv=notrunc 2>/dev/null
             ;;
+        vendor/bin/mm-qcamera-daemon)
+            # Its sockets in /dev/socket/cam: only init may write the root of
+            # /data. The same length, the HAL connects there too.
+            sed -i 's|/data/cam_socket%d|/dev/socket/cam/%d|' "${2}"
+            ;;
     esac
 }
 
