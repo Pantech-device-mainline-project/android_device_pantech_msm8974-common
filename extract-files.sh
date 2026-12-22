@@ -54,6 +54,18 @@ function blob_fixup() {
             printf '\x00\xbf\x00\xbf' | dd of="${2}" bs=1 seek=$((0xaa3e)) \
                 count=4 conv=notrunc 2>/dev/null
             ;;
+        vendor/lib/libmmjpeg.so)
+            # Text relocations: the linker writes the code and protects it
+            # back, which execmod denies. Load the code writable from the
+            # start (p_flags RWX) and drop DT_TEXTREL (now DT_BIND_NOW) and
+            # DF_TEXTREL, so the linker never changes its protection.
+            printf '\x07' | dd of="${2}" bs=1 seek=$((0x8c)) count=1 \
+                conv=notrunc 2>/dev/null
+            printf '\x18' | dd of="${2}" bs=1 seek=$((0x2fb5c)) count=1 \
+                conv=notrunc 2>/dev/null
+            printf '\x08' | dd of="${2}" bs=1 seek=$((0x2fb68)) count=1 \
+                conv=notrunc 2>/dev/null
+            ;;
         vendor/bin/mm-qcamera-daemon)
             # Its sockets in /dev/socket/cam: only init may write the root of
             # /data. The same length, the HAL connects there too.

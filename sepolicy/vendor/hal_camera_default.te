@@ -3,3 +3,7 @@ allow hal_camera_default camera_socket:dir search;
 unix_socket_send(hal_camera_default, camera, mm-qcamerad)
 set_prop(hal_camera_default, vendor_camera_hal_prop)
 get_prop(hal_camera_default, vendor_camera_sensor_prop)
+
+# libmmjpeg has text relocations: its code is mapped writable, see
+# extract-files.sh
+allow hal_camera_default self:process execmem;
