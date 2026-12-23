@@ -369,6 +369,31 @@
         <set name="voice acdb headphone" val="10,8"/>
         <set name="voice acdb headset" val="10,8"/>
 
+        <!--
+             The built-in microphones of calls: the processing of calls takes
+             the main one on SLIM TX7, the other on TX8. As in the Pantech
+             firmware, the bottom one leads at the ear, the top one on the
+             loudspeaker; "off" gives TX7 back to the bottom one.
+        -->
+        <usecase name="call mics">
+            <case name="handset">
+                <ctl name="SLIM TX7 MUX" val="DEC4"/>
+                <ctl name="DEC4 MUX" val="ADC3"/>
+                <ctl name="SLIM TX8 MUX" val="DEC3"/>
+                <ctl name="DEC3 MUX" val="ADC4"/>
+            </case>
+            <case name="speaker">
+                <ctl name="SLIM TX7 MUX" val="DEC3"/>
+                <ctl name="DEC3 MUX" val="ADC4"/>
+                <ctl name="SLIM TX8 MUX" val="DEC4"/>
+                <ctl name="DEC4 MUX" val="ADC3"/>
+            </case>
+            <case name="off">
+                <ctl name="SLIM TX7 MUX" val="DEC4"/>
+                <ctl name="DEC4 MUX" val="ADC3"/>
+            </case>
+        </usecase>
+
         <!-- The Bluetooth stack: 16 kHz for wide band speech (mSBC), else 8 kHz (CVSD) -->
         <usecase name="bt_wbs">
             <case name="on">
