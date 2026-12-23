@@ -1,2 +1,3 @@
-# No keys for the module signatures
-dontaudit vendor_modprobe self:key write;
+# cfg80211 puts the certificates of the wireless regulatory database in a
+# keyring of its own when it loads, which takes the label of modprobe
+allow vendor_modprobe self:key { search view write };

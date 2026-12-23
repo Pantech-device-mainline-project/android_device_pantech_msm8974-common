@@ -5,3 +5,7 @@ allow kernel vendor_firmware_file:file { open read };
 dontaudit kernel device:dir { add_name remove_name write };
 dontaudit kernel device:{ blk_file chr_file } { create setattr unlink };
 dontaudit kernel self:capability mknod;
+
+# The signature of regulatory.db is checked from a kernel worker, against the
+# keyring cfg80211 made when vendor_modprobe loaded it
+allow kernel vendor_modprobe:key { search view };
