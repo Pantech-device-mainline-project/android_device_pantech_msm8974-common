@@ -280,6 +280,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH)/rro_overlays
 
+# zram: its size (persist.sys.zram_size) and use, in Settings > System
+PRODUCT_PACKAGES += \
+    ZramSettings
+
 # Modem: the EFS it reads through rmtfs, the files it fetches by TFTP, and
 # the tool that lists its QMI services
 PRODUCT_SOONG_NAMESPACES += \
