@@ -317,5 +317,11 @@ PRODUCT_PACKAGES += \
     libmedia_ril_msm8974 \
     librmnetctl_msm8974
 
+# Time: the RTC of the PMIC cannot be set from Linux, so TimeKeep keeps the
+# offset of the time from it and timekeep puts the time back at boot
+PRODUCT_PACKAGES += \
+    timekeep \
+    TimeKeep
+
 # Call the proprietary setup
 $(call inherit-product-if-exists, vendor/pantech/msm8974-common/msm8974-common-vendor.mk)

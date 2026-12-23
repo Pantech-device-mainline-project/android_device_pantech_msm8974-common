@@ -8,3 +8,6 @@ vendor_internal_prop(vendor_netmgrd_prop)
 vendor_internal_prop(vendor_camera_sensor_prop)
 # Camera session details, from the HAL to the sensor libraries
 vendor_internal_prop(vendor_camera_hal_prop)
+
+# The offset of the time from the RTC, kept by TimeKeep
+vendor_public_prop(vendor_timekeep_prop)

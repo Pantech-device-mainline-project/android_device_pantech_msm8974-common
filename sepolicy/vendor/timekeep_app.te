@@ -1,0 +1,18 @@
+# The TimeKeep app: at boot and on every TIME_SET it stores the offset of
+# the time from the RTC in /data/vendor/time/ats_2 and
+# persist.vendor.timeadjust
+type timekeep_app, domain;
+
+app_domain(timekeep_app)
+
+dontaudit timekeep_app app_data_file:dir { getattr search };
+
+allow timekeep_app activity_service:service_manager find;
+
+allow timekeep_app vendor_time_data_file:dir create_dir_perms;
+allow timekeep_app vendor_time_data_file:file create_file_perms;
+
+allow timekeep_app sysfs_rtc:dir search;
+allow timekeep_app sysfs_rtc:{ file lnk_file } r_file_perms;
+
+set_prop(timekeep_app, vendor_timekeep_prop)

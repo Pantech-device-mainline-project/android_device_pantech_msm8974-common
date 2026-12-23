@@ -23,7 +23,7 @@ genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-5/5-0036/power_supply	u:ob
 genfscon sysfs /devices/platform/soc/f9200000.usb/power_supply	u:object_r:sysfs_batteryinfo:s0
 
 # RTC
-genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pmic@0:rtc@6000/rtc	u:object_r:sysfs_rtc:s0
+genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pm8941@0:rtc@6000/rtc	u:object_r:sysfs_rtc:s0
 
 # GPU and display: libdrm reads the uevent of the DRM device
 genfscon sysfs /devices/platform/soc/fd900000.display-subsystem/fd900100.display-controller/uevent	u:object_r:sysfs_gpu:s0
