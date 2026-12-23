@@ -189,7 +189,11 @@ PRODUCT_PACKAGES += \
     init.recovery.qcom.rc \
     ueventd.qcom.rc \
     fstab.qcom \
-    fstab.qcom_ramdisk
+    fstab.qcom_ramdisk \
+    fstab.zram.2 \
+    fstab.zram.4 \
+    fstab.zram.6 \
+    fstab.zram.8
 
 # Keylayout
 PRODUCT_COPY_FILES += \

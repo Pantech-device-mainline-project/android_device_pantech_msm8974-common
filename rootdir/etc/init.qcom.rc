@@ -188,3 +188,8 @@ service vendor.ims_voice_domain /vendor/bin/qmi_pcscf voice-domain 3 reattach
     group radio diag
     disabled
     oneshot
+
+# ZRAM, as long as the framework keeps it enabled (Settings.Global.ZRAM_ENABLED),
+# of the size chosen in the zram settings (in GiB, none for 0)
+on property:persist.sys.zram_enabled=1
+    swapon_all /vendor/etc/zram/fstab.zram.${persist.sys.zram_size:-4}

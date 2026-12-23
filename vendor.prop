@@ -34,3 +34,6 @@ ro.vendor.v4l2_codec2.encode_concurrent_instances=8
 persist.data.netmgrd.qos.enable=false
 persist.radio.apm_sim_not_pwdn=1
 vendor.rild.libpath=/vendor/lib/libril-qc-qmi-1.so
+
+# Memory: ZRAM (the fstab), which the framework toggles through this
+persist.sys.zram_enabled=1
