@@ -135,7 +135,8 @@ service vendor.sensors-hal-1-0 /vendor/bin/hw/android.hardware.sensors@1.0-servi
 service vendor.qmuxd /vendor/bin/qmuxd
     class main
     user radio
-    group radio audio bluetooth gps oem_2950
+    group radio audio bluetooth gps oem_2950 wakelock
+    capabilities BLOCK_SUSPEND
     disabled
 
 # The network manager of the vendor: it sets up the rmnet device of a data
