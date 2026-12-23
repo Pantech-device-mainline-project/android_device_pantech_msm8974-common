@@ -11,5 +11,6 @@ debug.renderengine.backend=skiavkthreaded
 debug.sf.latch_unsignaled=1
 
 # RIL
+persist.radio.apm_sim_not_pwdn=1
 ro.telephony.call_ring.multiple=0
 ro.telephony.default_network=9
