@@ -10,6 +10,7 @@
         <item>Speaker</item>
         <item>Built-In Mic</item>
         <item>Built-In Back Mic</item>
+        <item>Telephony Rx</item>
     </attachedDevices>
     <defaultOutputDevice>Speaker</defaultOutputDevice>
     <mixPorts>
@@ -30,6 +31,15 @@
         </mixPort>
         <!-- Calls of the apps record at their own rate, see above -->
         <mixPort name="primary input" role="sink">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="8000 16000 48000"
+                     channelMasks="AUDIO_CHANNEL_IN_MONO AUDIO_CHANNEL_IN_STEREO"/>
+        </mixPort>
+        <!--
+             The record of calls has its own port on the DSP: it runs beside
+             the input of a call of the apps, not in its place
+        -->
+        <mixPort name="call record input" role="sink">
             <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
                      samplingRates="8000 16000 48000"
                      channelMasks="AUDIO_CHANNEL_IN_MONO AUDIO_CHANNEL_IN_STEREO"/>
@@ -70,6 +80,8 @@
         </devicePort>
         <devicePort tagName="BT SCO Headset Mic" type="AUDIO_DEVICE_IN_BLUETOOTH_SCO_HEADSET" role="source">
         </devicePort>
+        <devicePort tagName="Telephony Rx" type="AUDIO_DEVICE_IN_TELEPHONY_RX" role="source">
+        </devicePort>
     </devicePorts>
     <routes>
         <route type="mix" sink="Earpiece"
@@ -88,5 +100,7 @@
                sources="primary output"/>
         <route type="mix" sink="primary input"
                sources="Built-In Mic,Built-In Back Mic,Wired Headset Mic,BT SCO Headset Mic"/>
+        <route type="mix" sink="call record input"
+               sources="Telephony Rx"/>
     </routes>
 </module>

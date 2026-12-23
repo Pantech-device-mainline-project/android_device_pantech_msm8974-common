@@ -65,6 +65,8 @@
         <init>
             <ctl name="SLIMBUS_0_RX Audio Mixer MultiMedia1" val="0"/>
             <ctl name="MultiMedia2 Mixer SLIMBUS_0_TX" val="0"/>
+            <ctl name="MultiMedia2 Mixer INCALL_RECORD_RX" val="0"/>
+            <ctl name="Voice Record" val="0"/>
             <ctl name="SLIMBUS_0_RX Voice Mixer VoiceMMode1" val="0"/>
             <ctl name="VoiceMMode1 Capture Mixer SLIMBUS_0_TX" val="0"/>
             <ctl name="SLIMBUS_0_RX Voice Mixer VoLTE" val="0"/>
@@ -123,6 +125,14 @@
         <path name="pcm_in_dis">
             <ctl name="MultiMedia2 Mixer SLIMBUS_0_TX" val="0"/>
             <ctl name="SLIM TX7" val="0"/>
+        </path>
+        <path name="call_rec_en">
+            <ctl name="Voice Record" val="1"/>
+            <ctl name="MultiMedia2 Mixer INCALL_RECORD_RX" val="1"/>
+        </path>
+        <path name="call_rec_dis">
+            <ctl name="MultiMedia2 Mixer INCALL_RECORD_RX" val="0"/>
+            <ctl name="Voice Record" val="0"/>
         </path>
         <path name="voice_mmode1_en">
             <ctl name="SLIMBUS_0_RX Voice Mixer VoiceMMode1" val="1"/>
@@ -456,6 +466,17 @@
     <stream name="voice call mic" type="hw" dir="in">
         <enable path="voice_in_en"/>
         <disable path="voice_in_dis"/>
+    </stream>
+
+    <!--
+         Recording of calls: the DSP taps the call after its processing,
+         the uplink on the left and the downlink on the right, at 48 kHz
+         on the port of the record of calls, whichever path the call takes
+    -->
+    <stream name="voice call record" type="pcm" dir="in" card="0" device="1"
+            rate="48000" period_size="960" period_count="8">
+        <enable path="call_rec_en"/>
+        <disable path="call_rec_dis"/>
     </stream>
 
     <!--
