@@ -65,6 +65,11 @@ BOARD_KERNEL_CMDLINE += console=null
 # it keeps the bootloader logo in its own frame memory up to the boot
 # animation, as on the stock kernels (no kernel log on it either)
 BOARD_KERNEL_CMDLINE += drm_kms_helper.fbdev_emulation=0
+# No eviction of the GPU buffers to swap: under memory pressure a submit
+# waits on them to be read back, as on the ef71 where the frames of Sling
+# Shot Extreme took tens of seconds. As the stock kgsl, which keeps them in
+# memory.
+BOARD_KERNEL_CMDLINE += msm.enable_eviction=0
 BOARD_KERNEL_IMAGE_NAME := zImage
 BOARD_KERNEL_PAGESIZE := 2048
 # The aboot reads a QCDT dt.img, by msm-id and Pantech board-id
