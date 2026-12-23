@@ -21,6 +21,14 @@ vendor/lib/soundfx/libqcbassboost.so
 vendor/lib/soundfx/libqcreverb.so
 vendor/lib/soundfx/libqcvirt.so
 
+# Audio - calibration of the voice path, from the ACDB of KVT49L (IM-A910L)
+vendor/firmware/acdb/voice_10_8.bin
+vendor/firmware/acdb/voice_14_11.bin
+vendor/firmware/acdb/voice_14_19.bin
+vendor/firmware/acdb/voice_14_43.bin
+vendor/firmware/acdb/voice_7_4.bin
+vendor/firmware/acdb/voice_7_41.bin
+
 # Bluetooth
 bin/hci_qcomm_init:vendor/bin/hci_qcomm_init
 vendor/bin/btnvtool

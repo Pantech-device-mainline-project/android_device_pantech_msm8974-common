@@ -71,6 +71,10 @@
             <ctl name="VoLTE Capture Mixer SLIMBUS_0_TX" val="0"/>
             <ctl name="SLIMBUS_0_RX Voice Mixer CS-Voice" val="0"/>
             <ctl name="CS-Voice Capture Mixer SLIMBUS_0_TX" val="0"/>
+            <ctl name="SLIMBUS_0_RX Voice Mixer VoIP" val="0"/>
+            <ctl name="VoIP Capture Mixer SLIMBUS_0_TX" val="0"/>
+            <ctl name="Voice Rx ACDB ID" val="0"/>
+            <ctl name="Voice Tx ACDB ID" val="0"/>
             <ctl name="INT_BT_SCO_RX Audio Mixer MultiMedia1" val="0"/>
             <ctl name="MultiMedia2 Mixer INT_BT_SCO_TX" val="0"/>
             <ctl name="INT_BT_SCO_RX Voice Mixer VoiceMMode1" val="0"/>
@@ -168,11 +172,42 @@
             <ctl name="INT_BT_SCO_RX Voice Mixer CS-Voice" val="0"/>
             <ctl name="CS-Voice Capture Mixer INT_BT_SCO_TX" val="0"/>
         </path>
+        <!--
+             Calls take the top microphone too: the processing of calls of
+             the handset and the loudspeaker suppresses noise and echo with
+             both (Fluence), the others read only the first channel
+        -->
         <path name="voice_in_en">
             <ctl name="SLIM TX7" val="1"/>
+            <ctl name="SLIM TX8 MUX" val="DEC3"/>
+            <ctl name="DEC3 MUX" val="ADC4"/>
+            <ctl name="SLIM TX8" val="1"/>
         </path>
         <path name="voice_in_dis">
             <ctl name="SLIM TX7" val="0"/>
+            <ctl name="SLIM TX8" val="0"/>
+            <ctl name="SLIM TX8 MUX" val="ZERO"/>
+            <ctl name="DEC3 MUX" val="ZERO"/>
+        </path>
+        <path name="voip_out_en">
+            <ctl name="SLIMBUS_0_RX Voice Mixer VoIP" val="1"/>
+        </path>
+        <path name="voip_out_dis">
+            <ctl name="SLIMBUS_0_RX Voice Mixer VoIP" val="0"/>
+        </path>
+        <path name="voip_in_en">
+            <ctl name="VoIP Capture Mixer SLIMBUS_0_TX" val="1"/>
+            <ctl name="SLIM TX7" val="1"/>
+            <ctl name="SLIM TX8 MUX" val="DEC3"/>
+            <ctl name="DEC3 MUX" val="ADC4"/>
+            <ctl name="SLIM TX8" val="1"/>
+        </path>
+        <path name="voip_in_dis">
+            <ctl name="VoIP Capture Mixer SLIMBUS_0_TX" val="0"/>
+            <ctl name="SLIM TX7" val="0"/>
+            <ctl name="SLIM TX8" val="0"/>
+            <ctl name="SLIM TX8 MUX" val="ZERO"/>
+            <ctl name="DEC3 MUX" val="ZERO"/>
         </path>
     </device>
 
@@ -323,6 +358,17 @@
         <set name="voice volume range db" val="30"/>
         <set name="voice mute ctl" val="Voice Tx Mute"/>
 
+        <!--
+             Calibration of the processing of calls (ACDB ids of the
+             Pantech firmware, "<rx>,<tx>") by the output device of the call
+        -->
+        <set name="voice acdb rx ctl" val="Voice Rx ACDB ID"/>
+        <set name="voice acdb tx ctl" val="Voice Tx ACDB ID"/>
+        <set name="voice acdb earpiece" val="7,41"/>
+        <set name="voice acdb speaker" val="14,43"/>
+        <set name="voice acdb headphone" val="10,8"/>
+        <set name="voice acdb headset" val="10,8"/>
+
         <!-- The Bluetooth stack: 16 kHz for wide band speech (mSBC), else 8 kHz (CVSD) -->
         <usecase name="bt_wbs">
             <case name="on">
@@ -385,5 +431,24 @@
     <stream name="voice call mic" type="hw" dir="in">
         <enable path="voice_in_en"/>
         <disable path="voice_in_dis"/>
+    </stream>
+
+    <!--
+         Calls of the apps (VoIP): the AP gives and takes the PCM of the call,
+         8 kHz for narrow band or 16 kHz for wide band, and the DSP runs it
+         through the processing of calls on the codec, as for the modem.
+         Both directions share the session: it runs while both are open.
+         The streams name no rate, so they run at the rate of the call.
+    -->
+    <stream name="voip out" type="pcm" dir="out" card="0" device="6"
+            period_size="160" period_count="4">
+        <enable path="voip_out_en"/>
+        <disable path="voip_out_dis"/>
+    </stream>
+
+    <stream name="voip in" type="pcm" dir="in" card="0" device="6"
+            period_size="160" period_count="4">
+        <enable path="voip_in_en"/>
+        <disable path="voip_in_dis"/>
     </stream>
 </audiohal>
