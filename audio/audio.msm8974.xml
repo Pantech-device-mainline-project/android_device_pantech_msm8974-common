@@ -70,6 +70,15 @@
             <ctl name="VoLTE Capture Mixer SLIMBUS_0_TX" val="0"/>
             <ctl name="SLIMBUS_0_RX Voice Mixer CS-Voice" val="0"/>
             <ctl name="CS-Voice Capture Mixer SLIMBUS_0_TX" val="0"/>
+            <ctl name="INT_BT_SCO_RX Audio Mixer MultiMedia1" val="0"/>
+            <ctl name="MultiMedia2 Mixer INT_BT_SCO_TX" val="0"/>
+            <ctl name="INT_BT_SCO_RX Voice Mixer VoiceMMode1" val="0"/>
+            <ctl name="VoiceMMode1 Capture Mixer INT_BT_SCO_TX" val="0"/>
+            <ctl name="INT_BT_SCO_RX Voice Mixer VoLTE" val="0"/>
+            <ctl name="VoLTE Capture Mixer INT_BT_SCO_TX" val="0"/>
+            <ctl name="INT_BT_SCO_RX Voice Mixer CS-Voice" val="0"/>
+            <ctl name="CS-Voice Capture Mixer INT_BT_SCO_TX" val="0"/>
+            <ctl name="Internal BTSCO SampleRate" val="BTSCO_RATE_8KHZ"/>
             <ctl name="SLIM RX1 MUX" val="ZERO"/>
             <ctl name="SLIM RX2 MUX" val="ZERO"/>
             <ctl name="RX1 MIX1 INP1" val="ZERO"/>
@@ -128,6 +137,30 @@
         <path name="voice_cs_dis">
             <ctl name="SLIMBUS_0_RX Voice Mixer CS-Voice" val="0"/>
             <ctl name="CS-Voice Capture Mixer SLIMBUS_0_TX" val="0"/>
+        </path>
+        <path name="voice_mmode1_bt_en">
+            <ctl name="INT_BT_SCO_RX Voice Mixer VoiceMMode1" val="1"/>
+            <ctl name="VoiceMMode1 Capture Mixer INT_BT_SCO_TX" val="1"/>
+        </path>
+        <path name="voice_mmode1_bt_dis">
+            <ctl name="INT_BT_SCO_RX Voice Mixer VoiceMMode1" val="0"/>
+            <ctl name="VoiceMMode1 Capture Mixer INT_BT_SCO_TX" val="0"/>
+        </path>
+        <path name="voice_volte_bt_en">
+            <ctl name="INT_BT_SCO_RX Voice Mixer VoLTE" val="1"/>
+            <ctl name="VoLTE Capture Mixer INT_BT_SCO_TX" val="1"/>
+        </path>
+        <path name="voice_volte_bt_dis">
+            <ctl name="INT_BT_SCO_RX Voice Mixer VoLTE" val="0"/>
+            <ctl name="VoLTE Capture Mixer INT_BT_SCO_TX" val="0"/>
+        </path>
+        <path name="voice_cs_bt_en">
+            <ctl name="INT_BT_SCO_RX Voice Mixer CS-Voice" val="1"/>
+            <ctl name="CS-Voice Capture Mixer INT_BT_SCO_TX" val="1"/>
+        </path>
+        <path name="voice_cs_bt_dis">
+            <ctl name="INT_BT_SCO_RX Voice Mixer CS-Voice" val="0"/>
+            <ctl name="CS-Voice Capture Mixer INT_BT_SCO_TX" val="0"/>
         </path>
         <path name="voice_in_en">
             <ctl name="SLIM TX7" val="1"/>
@@ -224,6 +257,30 @@
         </path>
     </device>
 
+    <!--
+         Bluetooth headset (HFP): the WCN3680 carries SCO as PCM to the
+         internal BT ports of the DSP, the codec takes no part. The other
+         microphones are cut off so that a recording takes only the headset.
+    -->
+    <device name="sco">
+        <path name="on">
+            <ctl name="INT_BT_SCO_RX Audio Mixer MultiMedia1" val="1"/>
+        </path>
+        <path name="off">
+            <ctl name="INT_BT_SCO_RX Audio Mixer MultiMedia1" val="0"/>
+        </path>
+    </device>
+
+    <device name="sco_in">
+        <path name="on">
+            <ctl name="SLIM TX7 MUX" val="ZERO"/>
+            <ctl name="MultiMedia2 Mixer INT_BT_SCO_TX" val="1"/>
+        </path>
+        <path name="off">
+            <ctl name="MultiMedia2 Mixer INT_BT_SCO_TX" val="0"/>
+        </path>
+    </device>
+
     <stream type="pcm" dir="out" card="0" device="0"
             rate="48000" period_size="960" period_count="8">
         <enable path="pcm_out_en"/>
@@ -248,6 +305,16 @@
         <set name="voice volume max db" val="0"/>
         <set name="voice volume range db" val="30"/>
         <set name="voice mute ctl" val="Voice Tx Mute"/>
+
+        <!-- The Bluetooth stack: 16 kHz for wide band speech (mSBC), else 8 kHz (CVSD) -->
+        <usecase name="bt_wbs">
+            <case name="on">
+                <ctl name="Internal BTSCO SampleRate" val="BTSCO_RATE_16KHZ"/>
+            </case>
+            <case name="off">
+                <ctl name="Internal BTSCO SampleRate" val="BTSCO_RATE_8KHZ"/>
+            </case>
+        </usecase>
     </stream>
 
     <!--
@@ -272,6 +339,28 @@
     <stream name="voice call 10C01000" type="hw" dir="out">
         <enable path="voice_cs_en"/>
         <disable path="voice_cs_dis"/>
+        <set name="card" val="0"/>
+        <set name="device" val="5"/>
+    </stream>
+
+    <!-- The same sessions on a Bluetooth headset -->
+    <stream name="voice call 11C05000 sco" type="hw" dir="out">
+        <enable path="voice_mmode1_bt_en"/>
+        <disable path="voice_mmode1_bt_dis"/>
+        <set name="card" val="0"/>
+        <set name="device" val="3"/>
+    </stream>
+
+    <stream name="voice call 10C02000 sco" type="hw" dir="out">
+        <enable path="voice_volte_bt_en"/>
+        <disable path="voice_volte_bt_dis"/>
+        <set name="card" val="0"/>
+        <set name="device" val="4"/>
+    </stream>
+
+    <stream name="voice call 10C01000 sco" type="hw" dir="out">
+        <enable path="voice_cs_bt_en"/>
+        <disable path="voice_cs_bt_dis"/>
         <set name="card" val="0"/>
         <set name="device" val="5"/>
     </stream>

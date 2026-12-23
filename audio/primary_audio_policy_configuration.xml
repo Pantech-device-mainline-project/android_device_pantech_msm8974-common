@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
      The primary module of the Pantech MSM8974 devices: loudspeaker, earpiece, wired headphones
-     or headset, the handset microphone and the microphone of a headset.
+     or headset, the handset microphone and the microphone of a headset, and a Bluetooth
+     headset, whose SCO link the DSP carries.
 -->
 <module name="primary" halVersion="2.0">
     <attachedDevices>
@@ -44,11 +45,19 @@
                      samplingRates="48000"
                      channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
         </devicePort>
+        <devicePort tagName="BT SCO" type="AUDIO_DEVICE_OUT_BLUETOOTH_SCO" role="sink">
+        </devicePort>
+        <devicePort tagName="BT SCO Headset" type="AUDIO_DEVICE_OUT_BLUETOOTH_SCO_HEADSET" role="sink">
+        </devicePort>
+        <devicePort tagName="BT SCO Car Kit" type="AUDIO_DEVICE_OUT_BLUETOOTH_SCO_CARKIT" role="sink">
+        </devicePort>
         <devicePort tagName="Built-In Mic" type="AUDIO_DEVICE_IN_BUILTIN_MIC" role="source">
         </devicePort>
         <devicePort tagName="Built-In Back Mic" type="AUDIO_DEVICE_IN_BACK_MIC" role="source">
         </devicePort>
         <devicePort tagName="Wired Headset Mic" type="AUDIO_DEVICE_IN_WIRED_HEADSET" role="source">
+        </devicePort>
+        <devicePort tagName="BT SCO Headset Mic" type="AUDIO_DEVICE_IN_BLUETOOTH_SCO_HEADSET" role="source">
         </devicePort>
     </devicePorts>
     <routes>
@@ -60,7 +69,13 @@
                sources="primary output"/>
         <route type="mix" sink="Wired Headset"
                sources="primary output"/>
+        <route type="mix" sink="BT SCO"
+               sources="primary output"/>
+        <route type="mix" sink="BT SCO Headset"
+               sources="primary output"/>
+        <route type="mix" sink="BT SCO Car Kit"
+               sources="primary output"/>
         <route type="mix" sink="primary input"
-               sources="Built-In Mic,Built-In Back Mic,Wired Headset Mic"/>
+               sources="Built-In Mic,Built-In Back Mic,Wired Headset Mic,BT SCO Headset Mic"/>
     </routes>
 </module>
