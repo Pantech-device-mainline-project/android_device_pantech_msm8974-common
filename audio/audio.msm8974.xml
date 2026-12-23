@@ -34,19 +34,20 @@
      ports form one multi-channel group, and one that nobody drains
      overflows. The mono outputs therefore route only SLIM RX1.
 
-     Recording is mono, on SLIM TX7:
+     Recording is on SLIM TX7:
        - the handset microphone on AMIC3 (MIC BIAS3), through ADC3 and
          decimator DEC4;
        - the microphone of a headset on AMIC2 (MIC BIAS2), through ADC2 and
          decimator DEC5.
+     The camcorder adds the top microphone on SLIM TX8, from AMIC4 through
+     ADC4 and decimator DEC3.
      Each decimator only reaches its own ADC, so the microphone is chosen
      with "SLIM TX7 MUX". The input device paths own that mux: TinyHAL
      applies them only when the input device changes, so the stream paths
      must leave it alone, or every recording after the first would read a
      disconnected port. The stream switches the port with "SLIM TX7", the
      switch of the capture mixer of AIF1 (the three capture mixers share
-     the control, so it carries no mixer name). The second input the vendor
-     paths use, ADC4, carries no usable signal here.
+     the control, so it carries no mixer name).
 
      q6asm-dai only takes periods and buffers in steps of 480 frames, so the
      streams ask for such a size: tinyalsa derives the start and stop
@@ -94,6 +95,11 @@
             <ctl name="HPHR Volume" val="20"/>
             <ctl name="SLIM TX7" val="0"/>
             <ctl name="SLIM TX7 MUX" val="ZERO"/>
+            <ctl name="SLIM TX8" val="0"/>
+            <ctl name="SLIM TX8 MUX" val="ZERO"/>
+            <ctl name="DEC3 MUX" val="ZERO"/>
+            <ctl name="ADC4 Volume" val="16"/>
+            <ctl name="DEC3 Volume" val="84"/>
             <ctl name="DEC4 Volume" val="84"/>
             <ctl name="DEC5 Volume" val="84"/>
         </init>
@@ -239,12 +245,23 @@
         </path>
     </device>
 
-    <!-- The camcorder records from the handset microphone as well -->
+    <!--
+         The camcorder records in stereo: the bottom microphone on the left,
+         the top one on the right
+    -->
     <device name="back mic">
         <path name="on">
             <ctl name="SLIM TX7 MUX" val="DEC4"/>
             <ctl name="DEC4 MUX" val="ADC3"/>
             <ctl name="ADC3 Volume" val="16"/>
+            <ctl name="SLIM TX8 MUX" val="DEC3"/>
+            <ctl name="DEC3 MUX" val="ADC4"/>
+            <ctl name="SLIM TX8" val="1"/>
+        </path>
+        <path name="off">
+            <ctl name="SLIM TX8" val="0"/>
+            <ctl name="SLIM TX8 MUX" val="ZERO"/>
+            <ctl name="DEC3 MUX" val="ZERO"/>
         </path>
     </device>
 
