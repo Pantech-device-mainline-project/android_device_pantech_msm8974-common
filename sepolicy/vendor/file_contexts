@@ -108,7 +108,7 @@
 /(vendor|system/vendor)/bin/timekeep                     u:object_r:timekeep_exec:s0
 
 # Lights and vibrator
-/(vendor|system/vendor)/bin/hw/android\.hardware\.lights-service\.ef63        u:object_r:hal_light_default_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.lights-service\.ef[0-9]+  u:object_r:hal_light_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.vibrator-service\.msm8974   u:object_r:hal_vibrator_default_exec:s0
 
 # Sensors: the legacy daemon takes /persist/sensors at that real path

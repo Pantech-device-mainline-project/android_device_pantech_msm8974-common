@@ -22,6 +22,10 @@ genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/power_supply	u:ob
 genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-5/5-0036/power_supply	u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/soc/f9200000.usb/power_supply	u:object_r:sysfs_batteryinfo:s0
 
+# EF59: SMB347 charger (I2C over GPIO), MAX17058 fuel gauge
+genfscon sysfs /devices/platform/i2c-charger/i2c-0/0-0006/power_supply	u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-3/3-0036/power_supply	u:object_r:sysfs_batteryinfo:s0
+
 # RTC
 genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pm8941@0:rtc@6000/rtc	u:object_r:sysfs_rtc:s0
 
@@ -40,9 +44,10 @@ genfscon sysfs /class/backlight	u:object_r:sysfs_leds:s0
 # eMMC revision
 genfscon sysfs /devices/platform/soc/f9824900.mmc/mmc_host/mmc0/mmc0:0001/rev	u:object_r:sysfs_emmc:s0
 
-# PM8941 indicator LEDs, the button backlight
+# PM8941 indicator LEDs, the button backlight; the LP5523 of the EF59
 genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-01/fc4cf000.spmi:pm8941@1:pwm/leds	u:object_r:sysfs_leds:s0
 genfscon sysfs /devices/platform/soc/f9966000.i2c/i2c-10/10-0060/leds	u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc/f9965000.i2c/i2c-4/4-0032/leds	u:object_r:sysfs_leds:s0
 
 # Remote processors rmtfs and tqftpserv look up
 genfscon sysfs /class/remoteproc	u:object_r:vendor_sysfs_remoteproc:s0
@@ -59,6 +64,7 @@ genfscon sysfs /devices/platform/fd80000.rmtfs/rmtfs	u:object_r:vendor_sysfs_rmt
 
 # Wakeup sources
 genfscon sysfs /devices/platform/gpio-keys/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/switches/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/fc4a9000.thermal-sensor/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pm8941@0:rtc@6000/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pm8941@0:rtc@6000/rtc/rtc0/alarmtimer.0.auto/wakeup	u:object_r:sysfs_wakeup:s0
@@ -73,6 +79,9 @@ genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/power_supply/bq24
 genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/power_supply/bq24190-battery/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-5/5-0036/power_supply/battery/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/f9928000.i2c/i2c-11/11-0028/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/i2c-charger/i2c-0/0-0006/power_supply/smb347-usb/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-3/3-0036/power_supply/battery/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9928000.i2c/i2c-2/2-0028/wakeup	u:object_r:sysfs_wakeup:s0
 # The SMD channels of the modem, under its remote processor numbered as it
 # probes
 genfscon sysfs /devices/platform/soc/fc880000.remoteproc/remoteproc/remoteproc0/remoteproc0:smd-edge	u:object_r:sysfs_wakeup:s0
