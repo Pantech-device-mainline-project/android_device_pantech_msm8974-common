@@ -72,6 +72,7 @@ genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/wakeup	u:object_r
 genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/power_supply/bq24190-charger/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-0/0-006b/power_supply/bq24190-battery/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-5/5-0036/power_supply/battery/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9928000.i2c/i2c-11/11-0028/wakeup	u:object_r:sysfs_wakeup:s0
 # The SMD channels of the modem, under its remote processor numbered as it
 # probes
 genfscon sysfs /devices/platform/soc/fc880000.remoteproc/remoteproc/remoteproc0/remoteproc0:smd-edge	u:object_r:sysfs_wakeup:s0
