@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include <android-base/logging.h>
+#include <android-base/properties.h>
 
 #include <cmath>
 #include <cstring>
@@ -32,7 +33,9 @@ constexpr const char* kDeviceName = "pm8xxx_vib_ffmemless";
 // The weakest magnitude that still spins the motor
 constexpr uint16_t kMinMagnitude = 0x6000;
 
-// The click and tick effects: their length in ms, by strength
+// The click and tick effects: their length in ms, by strength, for a medium
+// click of kClickMs[1]; a heavier motor takes longer to spin up, and its
+// device stretches them all with ro.vendor.vibrator.click_ms
 constexpr int32_t kClickMs[] = {15, 20, 30};
 constexpr int32_t kTickMs[] = {8, 10, 15};
 constexpr int32_t kHeavyClickMs[] = {30, 40, 50};
@@ -72,7 +75,10 @@ int openVibrator() {
 
 }  // namespace
 
-Vibrator::Vibrator() : mFd(openVibrator()) {}
+Vibrator::Vibrator()
+    : mFd(openVibrator()),
+      mClickMs(::android::base::GetIntProperty("ro.vendor.vibrator.click_ms", kClickMs[1], 1,
+                                               1000)) {}
 
 Vibrator::~Vibrator() {
     std::lock_guard<std::mutex> lock(mLock);
@@ -190,6 +196,7 @@ ndk::ScopedAStatus Vibrator::perform(Effect effect, EffectStrength strength,
         default:
             return unsupported();
     }
+    ms = ms * mClickMs / kClickMs[1];
 
     std::lock_guard<std::mutex> lock(mLock);
     if (!playLocked(ms, 0xffff))

@@ -69,6 +69,7 @@ class Vibrator : public BnVibrator {
     ::android::base::unique_fd mFd;
     int16_t mEffectId = -1;
     uint16_t mMagnitude = 0xffff;
+    const int32_t mClickMs;
 };
 
 }  // namespace vibrator
