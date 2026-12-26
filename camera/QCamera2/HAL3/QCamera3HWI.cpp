@@ -38,6 +38,7 @@
 #else
 #include <camera/CameraMetadata.h>
 #endif
+#include <math.h>
 #include <stdlib.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -256,6 +257,11 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId,
       mFirstRequest(false),
       mRepeatingRequest(false),
       mCropRegionSet(false),
+      mLensShadingMapMode(ANDROID_STATISTICS_LENS_SHADING_MAP_MODE_OFF),
+      mAeModeOff(false),
+      mControlModeOff(false),
+      mTonemapHeld(false),
+      mAutoExposureResults(0),
       mPreviewSize(),
       mLastSettings(NULL),
       mParamHeap(NULL),
@@ -995,6 +1001,9 @@ int QCamera3HardwareInterface::configureStreams(
     mFirstRequest = true;
     mMaxInFlight = kMaxInFlight;
     mCropRegionSet = false;
+    mLensShadingMapMode = ANDROID_STATISTICS_LENS_SHADING_MAP_MODE_OFF;
+    mAeModeOff = mControlModeOff = false;
+    mTonemapHeld = false;
 
     //Get min frame duration for this streams configuration
     deriveMinFrameDuration();
@@ -1345,6 +1354,7 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
             mCallbackOps->notify(mCallbackOps, &notify_msg);
             i->bNotified = 1;
         }
+        bool urgentSent = i->partial_result_cnt > 0;
         i->partial_result_cnt = PARTIAL_RESULT_COUNT;
         result.partial_result = i->partial_result_cnt;
 
@@ -1382,15 +1392,17 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
             }
         }
 
-        // Send empty metadata with already filled buffers for dropped metadata
+        // Repeat the last metadata with already filled buffers for dropped metadata
         // and send valid metadata with already filled buffers for current metadata
         if (i->frame_number < frame_number) {
-            CameraMetadata dummyMetadata;
-            dummyMetadata.update(ANDROID_SENSOR_TIMESTAMP,
-                    &i->timestamp, 1);
-            dummyMetadata.update(ANDROID_REQUEST_ID,
-                    &(i->request_id), 1);
-            result.result = dummyMetadata.release();
+            CameraMetadata repeated(mLastResult);
+            completeResult(repeated, i->lens_shading_map_mode,
+                    i->manual_exposure);
+            if (!urgentSent)
+                repeated.append(mLastUrgentResult);
+            repeated.update(ANDROID_SENSOR_TIMESTAMP, &i->timestamp, 1);
+            repeated.update(ANDROID_REQUEST_ID, &(i->request_id), 1);
+            result.result = repeated.release();
         } else {
             uint8_t bufferStalled = *((uint8_t *)
                     POINTER_OF(CAM_INTF_META_FRAMES_STALLED, metadata));
@@ -1408,7 +1420,8 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
             } else {
                 result.result = translateFromHalMetadata(metadata,
                         i->timestamp, i->request_id, i->jpegMetadata,
-                        i->pipeline_depth);
+                        i->pipeline_depth, i->lens_shading_map_mode,
+                        i->manual_exposure);
             }
 
             if (i->blob_request) {
@@ -1886,6 +1899,8 @@ int QCamera3HardwareInterface::processCaptureRequest(
     pendingRequest.input_buffer_present = (request->input_buffer != NULL)? 1 : 0;
     pendingRequest.pipeline_depth = 0;
     pendingRequest.partial_result_cnt = 0;
+    pendingRequest.lens_shading_map_mode = mLensShadingMapMode;
+    pendingRequest.manual_exposure = mAeModeOff || mControlModeOff;
     extractJpegMetadata(pendingRequest.jpegMetadata, request);
 
     for (size_t i = 0; i < request->num_output_buffers; i++) {
@@ -2312,7 +2327,9 @@ QCamera3HardwareInterface::translateFromHalMetadata(
                                  nsecs_t timestamp,
                                  int32_t request_id,
                                  const CameraMetadata& jpegMetadata,
-                                 uint8_t pipeline_depth)
+                                 uint8_t pipeline_depth,
+                                 uint8_t lens_shading_map_mode,
+                                 bool manual_exposure)
 {
     CameraMetadata camMetadata;
     camera_metadata_t* resultMetadata;
@@ -2488,17 +2505,6 @@ QCamera3HardwareInterface::translateFromHalMetadata(
              uint8_t  *noiseRedStrength =
                 (uint8_t *)POINTER_OF(CAM_INTF_META_NOISE_REDUCTION_STRENGTH, metadata);
              camMetadata.update(ANDROID_NOISE_REDUCTION_STRENGTH, noiseRedStrength, 1);
-             break;
-          }
-          case CAM_INTF_META_SCALER_CROP_REGION: {
-             cam_crop_region_t  *hScalerCropRegion =(cam_crop_region_t *)
-             POINTER_OF(CAM_INTF_META_SCALER_CROP_REGION, metadata);
-             int32_t scalerCropRegion[4];
-             scalerCropRegion[0] = hScalerCropRegion->left;
-             scalerCropRegion[1] = hScalerCropRegion->top;
-             scalerCropRegion[2] = hScalerCropRegion->width;
-             scalerCropRegion[3] = hScalerCropRegion->height;
-             camMetadata.update(ANDROID_SCALER_CROP_REGION, scalerCropRegion, 4);
              break;
           }
           case CAM_INTF_META_AEC_ROI: {
@@ -2872,12 +2878,8 @@ QCamera3HardwareInterface::translateFromHalMetadata(
                        &cac,
                        1);
 
-    /* The crop region goes to the backend as a zoom ratio */
-    if (!camMetadata.exists(ANDROID_SCALER_CROP_REGION) && mCropRegionSet) {
-        int32_t scalerCropRegion[4] = {mCropRegion.left, mCropRegion.top,
-                mCropRegion.width, mCropRegion.height};
-        camMetadata.update(ANDROID_SCALER_CROP_REGION, scalerCropRegion, 4);
-    }
+    completeResult(camMetadata, lens_shading_map_mode, manual_exposure);
+    mLastResult = camMetadata;
 
     resultMetadata = camMetadata.release();
     return resultMetadata;
@@ -3054,8 +3056,185 @@ QCamera3HardwareInterface::translateCbUrgentMetadataToResultMetadata
         ALOGE("%s: Not enough info to deduce ANDROID_CONTROL_AE_MODE redeye:%p, flashMode:%p, aeMode:%p!!!",__func__, redeye, flashMode, aeMode);
     }
 
+    mLastUrgentResult = camMetadata;
     resultMetadata = camMetadata.release();
     return resultMetadata;
+}
+
+/*===========================================================================
+ * FUNCTION   : completeResult
+ *
+ * DESCRIPTION: fill in what the daemon leaves out of a result. It skips the
+ *              exposure, the white balance and the tonemap curves on some
+ *              frames, and HDR+ needs them all with every frame of a burst.
+ *
+ * PARAMETERS :
+ *   @result               : result to complete
+ *   @lens_shading_map_mode: lens shading map mode of the request
+ *   @manual_exposure      : whether the request sets the exposure itself
+ *==========================================================================*/
+void QCamera3HardwareInterface::completeResult(CameraMetadata &result,
+        uint8_t lens_shading_map_mode, bool manual_exposure)
+{
+    static const uint32_t kTonemapTags[] = {
+        ANDROID_TONEMAP_CURVE_GREEN,
+        ANDROID_TONEMAP_CURVE_BLUE,
+        ANDROID_TONEMAP_CURVE_RED,
+    };
+    static const uint32_t kRepeatedTags[] = {
+        ANDROID_COLOR_CORRECTION_GAINS,
+        ANDROID_COLOR_CORRECTION_TRANSFORM,
+        ANDROID_COLOR_CORRECTION_MODE,
+        ANDROID_CONTROL_MODE,
+        ANDROID_FLASH_MODE,
+        ANDROID_SENSOR_EXPOSURE_TIME,
+        ANDROID_SENSOR_FRAME_DURATION,
+        ANDROID_SENSOR_SENSITIVITY,
+        ANDROID_SENSOR_NOISE_PROFILE,
+        ANDROID_TONEMAP_CURVE_GREEN,
+        ANDROID_TONEMAP_CURVE_BLUE,
+        ANDROID_TONEMAP_CURVE_RED,
+    };
+    const cam_capability_t *caps = gCamCapability[mCameraId];
+    const CameraMetadata &last = mLastResult;
+
+    /*
+     * The crop region goes to the daemon as a zoom ratio, and the one it
+     * reports is empty: give back the requested one.
+     */
+    int32_t crop[4] = {caps->active_array_size.left, caps->active_array_size.top,
+            caps->active_array_size.width, caps->active_array_size.height};
+    if (mCropRegionSet) {
+        crop[0] = mCropRegion.left;
+        crop[1] = mCropRegion.top;
+        crop[2] = mCropRegion.width;
+        crop[3] = mCropRegion.height;
+    }
+    result.update(ANDROID_SCALER_CROP_REGION, crop, 4);
+
+    /*
+     * The curves adapt to every frame, but HDR+ wants the same ones for a
+     * whole burst, which it takes with manual exposure. Hold those of its
+     * first frame until the previews in between no longer interrupt it.
+     */
+    if (!manual_exposure && mTonemapHeld && ++mAutoExposureResults >= 8)
+        mTonemapHeld = false;
+    if (mTonemapHeld)
+        for (uint32_t tag : kTonemapTags)
+            result.erase(tag);
+    if (manual_exposure) {
+        mTonemapHeld = true;
+        mAutoExposureResults = 0;
+    }
+
+    for (uint32_t tag : kRepeatedTags) {
+        if (result.exists(tag))
+            continue;
+        camera_metadata_ro_entry_t entry = last.find(tag);
+        if (entry.count)
+            result.update(entry);
+    }
+
+    /* Typical values, before the daemon reported any */
+    if (!result.exists(ANDROID_SENSOR_EXPOSURE_TIME)) {
+        int64_t exposure = NSEC_PER_33MSEC;
+        result.update(ANDROID_SENSOR_EXPOSURE_TIME, &exposure, 1);
+    }
+    if (!result.exists(ANDROID_SENSOR_FRAME_DURATION)) {
+        int64_t duration = NSEC_PER_33MSEC;
+        result.update(ANDROID_SENSOR_FRAME_DURATION, &duration, 1);
+    }
+    if (!result.exists(ANDROID_SENSOR_SENSITIVITY)) {
+        int32_t sensitivity = 100;
+        result.update(ANDROID_SENSOR_SENSITIVITY, &sensitivity, 1);
+    }
+    if (!result.exists(ANDROID_SENSOR_NOISE_PROFILE)) {
+        int32_t sensitivity = result.find(ANDROID_SENSOR_SENSITIVITY).data.i32[0];
+        int channels = caps->num_color_channels < 4 ? caps->num_color_channels : 4;
+        double noise[2 * 4];
+        for (int i = 0; i < channels; i++) {
+            noise[2 * i] = computeNoiseModelEntryS(sensitivity);
+            noise[2 * i + 1] = computeNoiseModelEntryO(sensitivity);
+        }
+        result.update(ANDROID_SENSOR_NOISE_PROFILE, noise, 2 * channels);
+    }
+    if (!result.exists(ANDROID_FLASH_MODE)) {
+        uint8_t flashMode = ANDROID_FLASH_MODE_OFF;
+        result.update(ANDROID_FLASH_MODE, &flashMode, 1);
+    }
+    if (!result.exists(ANDROID_TONEMAP_CURVE_GREEN)) {
+        /* sRGB gamma */
+        const int points = 64;
+        float curve[points][2];
+        for (int i = 0; i < points; i++) {
+            float in = (float)i / (points - 1);
+            curve[i][0] = in;
+            curve[i][1] = in <= 0.0031308f ? in * 12.92f :
+                    1.055f * powf(in, 1.0f / 2.4f) - 0.055f;
+        }
+        for (uint32_t tag : kTonemapTags)
+            result.update(tag, &curve[0][0], points * 2);
+    }
+    if (!result.exists(ANDROID_COLOR_CORRECTION_TRANSFORM)) {
+        /* Camera RGB to XYZ (D50), the forward matrix, to linear sRGB */
+        static const float kXyzD50ToSrgb[3][3] = {
+            { 3.1338561f, -1.6168667f, -0.4906146f},
+            {-0.9787684f,  1.9161415f,  0.0334540f},
+            { 0.0719453f, -0.2289914f,  1.4052427f}};
+        const int32_t denominator = 1 << 10;
+        camera_metadata_rational_t transform[9];
+        bool valid = true;
+        for (int i = 0; i < 9; i++) {
+            float sum = 0.0f;
+            for (int k = 0; k < 3; k++) {
+                const cam_rational_type_t &m = caps->forward_matrix1[k][i % 3];
+                if (m.denominator == 0)
+                    valid = false;
+                else
+                    sum += kXyzD50ToSrgb[i / 3][k] * m.numerator / m.denominator;
+            }
+            transform[i].numerator = (int32_t)lroundf(sum * denominator);
+            transform[i].denominator = denominator;
+        }
+        for (int i = 0; !valid && i < 9; i++)
+            transform[i].numerator = i % 4 ? 0 : denominator;
+        result.update(ANDROID_COLOR_CORRECTION_TRANSFORM, transform, 9);
+    }
+
+    /* The daemon has no neutral point: it is the inverse of the gains */
+    if (!result.exists(ANDROID_SENSOR_NEUTRAL_COLOR_POINT)) {
+        const int32_t denominator = 1 << 16;
+        camera_metadata_rational_t neutral[3] = {{denominator, denominator},
+                {denominator, denominator}, {denominator, denominator}};
+        camera_metadata_entry_t gains =
+                result.find(ANDROID_COLOR_CORRECTION_GAINS);
+        if (gains.count == 4 && gains.data.f[0] > 0.0f && gains.data.f[3] > 0.0f) {
+            float green = (gains.data.f[1] + gains.data.f[2]) / 2.0f;
+            neutral[0].numerator =
+                    (int32_t)lroundf(green / gains.data.f[0] * denominator);
+            neutral[2].numerator =
+                    (int32_t)lroundf(green / gains.data.f[3] * denominator);
+        }
+        result.update(ANDROID_SENSOR_NEUTRAL_COLOR_POINT, neutral, 3);
+    }
+
+    /*
+     * Nor a lens shading map, which the daemon runs without: report a flat
+     * one to the requests that want it.
+     */
+    result.update(ANDROID_STATISTICS_LENS_SHADING_MAP_MODE,
+            &lens_shading_map_mode, 1);
+    result.erase(ANDROID_STATISTICS_LENS_SHADING_MAP);
+    if (lens_shading_map_mode == ANDROID_STATISTICS_LENS_SHADING_MAP_MODE_ON) {
+        size_t size = 4 * caps->lens_shading_map_size.width *
+                caps->lens_shading_map_size.height;
+        float map[4 * CAM_MAX_SHADING_MAP_WIDTH * CAM_MAX_SHADING_MAP_HEIGHT];
+        if (size > 0 && size <= sizeof(map) / sizeof(map[0])) {
+            for (size_t i = 0; i < size; i++)
+                map[i] = 1.0f;
+            result.update(ANDROID_STATISTICS_LENS_SHADING_MAP, map, size);
+        }
+    }
 }
 
 /*===========================================================================
@@ -4450,6 +4629,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
        ANDROID_STATISTICS_SCENE_FLICKER, ANDROID_STATISTICS_FACE_IDS,
        ANDROID_STATISTICS_FACE_LANDMARKS, ANDROID_STATISTICS_FACE_RECTANGLES,
        ANDROID_STATISTICS_FACE_SCORES,
+       ANDROID_STATISTICS_LENS_SHADING_MAP,
        ANDROID_SENSOR_NOISE_PROFILE,
        ANDROID_SENSOR_GREEN_SPLIT};
     size_t result_keys_cnt =
@@ -5438,6 +5618,7 @@ int QCamera3HardwareInterface::translateToHalMetadata
      */
     if (frame_settings.exists(ANDROID_CONTROL_MODE)) {
         uint8_t metaMode = frame_settings.find(ANDROID_CONTROL_MODE).data.u8[0];
+        mControlModeOff = metaMode == ANDROID_CONTROL_MODE_OFF;
         rc = AddSetMetaEntryToBatch(mParameters, CAM_INTF_META_MODE,
                 sizeof(metaMode), &metaMode);
         if (metaMode == ANDROID_CONTROL_MODE_USE_SCENE_MODE) {
@@ -5464,6 +5645,7 @@ int QCamera3HardwareInterface::translateToHalMetadata
         uint8_t aeMode;
         int32_t redeye;
 
+        mAeModeOff = fwk_aeMode == ANDROID_CONTROL_AE_MODE_OFF;
         if (fwk_aeMode == ANDROID_CONTROL_AE_MODE_OFF ) {
             aeMode = CAM_AE_MODE_OFF;
         } else {
@@ -5928,7 +6110,12 @@ int QCamera3HardwareInterface::translateToHalMetadata
     }
 
     if (frame_settings.exists(ANDROID_STATISTICS_LENS_SHADING_MAP_MODE)) {
-        uint8_t lensShadingMapMode =
+        /*
+         * With the shading map statistics on, the ISP fails to start full
+         * size streams. The results carry a flat map instead.
+         */
+        uint8_t lensShadingMapMode = ANDROID_STATISTICS_LENS_SHADING_MAP_MODE_OFF;
+        mLensShadingMapMode =
             frame_settings.find(ANDROID_STATISTICS_LENS_SHADING_MAP_MODE).data.u8[0];
         rc = AddSetMetaEntryToBatch(hal_metadata, CAM_INTF_META_LENS_SHADING_MAP_MODE,
                 sizeof(lensShadingMapMode), &lensShadingMapMode);

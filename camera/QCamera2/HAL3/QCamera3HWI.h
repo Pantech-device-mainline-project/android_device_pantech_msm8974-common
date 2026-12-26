@@ -166,7 +166,10 @@ public:
 
     camera_metadata_t* translateFromHalMetadata(metadata_buffer_t *metadata,
                             nsecs_t timestamp, int32_t request_id,
-                            const CameraMetadata& jpegMetadata, uint8_t pipeline_depth);
+                            const CameraMetadata& jpegMetadata, uint8_t pipeline_depth,
+                            uint8_t lens_shading_map_mode, bool manual_exposure);
+    void completeResult(CameraMetadata &result, uint8_t lens_shading_map_mode,
+                            bool manual_exposure);
     int getJpegSettings(const camera_metadata_t *settings);
     int initParameters();
     void deinitParameters();
@@ -250,6 +253,16 @@ private:
     /* Last ANDROID_SCALER_CROP_REGION asked for, reported back in results */
     cam_crop_region_t mCropRegion;
     bool mCropRegionSet;
+    /* Lens shading map mode and manual exposure of the last settings */
+    uint8_t mLensShadingMapMode;
+    bool mAeModeOff;
+    bool mControlModeOff;
+    /* Report the tonemap curves of mLastResult during an HDR+ burst */
+    bool mTonemapHeld;
+    int mAutoExposureResults;
+    /* Last results, to fill in what the daemon leaves out of some */
+    CameraMetadata mLastResult;
+    CameraMetadata mLastUrgentResult;
     /* Size of the preview stream, for the AEC touch region */
     cam_dimension_t mPreviewSize;
     /* Settings of the last request that had any */
@@ -276,6 +289,8 @@ private:
         CameraMetadata jpegMetadata;
         uint8_t pipeline_depth;
         uint32_t partial_result_cnt;
+        uint8_t lens_shading_map_mode;
+        bool manual_exposure;
     } PendingRequestInfo;
     typedef struct {
         uint32_t frame_number;
