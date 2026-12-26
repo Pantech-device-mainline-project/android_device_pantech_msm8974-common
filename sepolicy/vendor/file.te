@@ -11,8 +11,8 @@ type sysfs_gpu, fs_type, sysfs_type;
 # The eMMC read-ahead
 type vendor_sysfs_read_ahead, fs_type, sysfs_type;
 
-# T-DMB tuner (FC8080)
-type tdmb_device, dev_type;
+# T-DMB tuner (FC8080 or T3A00); the DMB app opens it from its own MLS level
+type tdmb_device, dev_type, mlstrustedobject;
 type qmi_pcscf_exec, exec_type, vendor_file_type, file_type;
 
 # The camera libraries TARGET_LD_SHIM_LIBS names
