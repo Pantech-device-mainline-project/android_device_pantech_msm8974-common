@@ -1,6 +1,6 @@
 # The T-DMB TV/radio app (com.android.dmb), platform signed. It drives the
-# FC8080 tuner through /dev/tdmb from its JNI library and plays the streams
-# with MediaCodec and AudioTrack.
+# tuner (FC8080 or T3A00) through /dev/tdmb from its JNI library and plays
+# the streams with MediaCodec and AudioTrack.
 type tdmb_app, domain;
 app_domain(tdmb_app)
 net_domain(tdmb_app)
