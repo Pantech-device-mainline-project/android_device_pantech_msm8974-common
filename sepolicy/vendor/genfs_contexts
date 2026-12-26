@@ -62,7 +62,7 @@ genfscon sysfs /devices/platform/soc/fc880000.remoteproc/modalias	u:object_r:ven
 genfscon sysfs /class/rmtfs	u:object_r:vendor_sysfs_rmtfs:s0
 genfscon sysfs /devices/platform/fd80000.rmtfs/rmtfs	u:object_r:vendor_sysfs_rmtfs:s0
 
-# The pen slot and the touch modes the pen app switches
+# The pen slot and the touch modes, for the touch HAL
 genfscon sysfs /devices/platform/vpen-detect/state	u:object_r:sysfs_vpen:s0
 genfscon sysfs /devices/platform/soc/f9924000.i2c/i2c-1/1-004a/touch_mode	u:object_r:sysfs_vpen:s0
 genfscon sysfs /devices/platform/soc/f9924000.i2c/i2c-1/1-004a/pen_text	u:object_r:sysfs_vpen:s0

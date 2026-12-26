@@ -69,6 +69,7 @@
 /(vendor|system/vendor)/lib(64)?/hw/android\.hardware\.graphics\.mapper@4\.0-impl\.minigbm_msm\.so	u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.allocator@4\.0-service\.minigbm_msm	u:object_r:hal_graphics_allocator_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.media\.c2@1\.2-service-v4l2(-32|-64)?	u:object_r:mediacodec_exec:s0
+/(vendor|system/vendor)/bin/hw/vendor\.lineage\.touch@1\.0-service\.pantech	u:object_r:hal_lineage_touch_default_exec:s0
 # The render node Mesa opens, untrusted apps among them, which may not use
 # a graphics_device; card0 stays the composer's
 /dev/dri						u:object_r:gpu_device:s0

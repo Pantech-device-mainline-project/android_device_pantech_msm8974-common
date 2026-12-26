@@ -4,5 +4,6 @@ get_prop(system_app, vendor_qcom_ims_prop)
 allow system_app sysfs_zram:dir search;
 allow system_app sysfs_zram:file r_file_perms;
 
-# The pen app: the pen slot and the touch modes
-allow system_app sysfs_vpen:file rw_file_perms;
+# The pen app: its pen mode, for the touch HAL
+typeattribute system_app system_writes_vendor_properties_violators;
+set_prop(system_app, vendor_touch_prop)
