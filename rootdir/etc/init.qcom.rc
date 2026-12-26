@@ -28,6 +28,9 @@ on fs
     # The daemon leaves the sensors off without its settings file, which a
     # wiped persist partition no longer has
     mkdir /persist/sensors 0775 system system
+    # The daemon gives its debug folder to nobody before it drops root, which
+    # then has to pass it: one left without search permission stops it
+    mkdir /persist/sensors/debug 0755
     write /persist/sensors/sensors_settings 1
     chown system system /persist/sensors/sensors_settings
     chmod 0664 /persist/sensors/sensors_settings
