@@ -95,6 +95,8 @@ on early-boot
         qcom_wcnss_pil wcn36xx btqcomsmd qrtr-smd slim-qcom-ngd-ctrl qcom_q6v5_pas \
         qcom_q6v5_mss qcom_bam_dmux qcom_smd_pkt fpc1080 venus-core venus-dec \
         venus-enc fc8080 t3a00 qrtr-msm-ipc qcom-ssc-time
+    # The daemon quits if the time node is not there yet
+    wait /dev/sensors
     start vendor.sensors
     start vendor.wlan_mac
     start vendor.tqftpserv

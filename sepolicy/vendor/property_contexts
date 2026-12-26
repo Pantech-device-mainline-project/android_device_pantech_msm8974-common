@@ -16,3 +16,7 @@ persist.vendor.timeadjust	u:object_r:vendor_timekeep_prop:s0
 persist.vendor.touch.	u:object_r:vendor_touch_prop:s0
 ro.vendor.touch.	u:object_r:vendor_touch_prop:s0
 persist.vendor.vpen.	u:object_r:vendor_touch_prop:s0
+
+# Sensors
+ro.qti.sensors.		u:object_r:vendor_sensors_prop:s0
+ro.qti.sdk.sensors.	u:object_r:vendor_sensors_prop:s0
