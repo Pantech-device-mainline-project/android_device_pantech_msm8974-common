@@ -60,7 +60,8 @@ OVERRIDE_TARGET_FLATTEN_APEX := true
 OVERRIDE_PRODUCT_COMPRESSED_APEX := false
 
 # Camera: the msm8974-common camera HAL (HAL3, in the vendor camera provider)
-# and the hammerhead mm-camera daemon with the Pantech sensor libraries,
+# and the hammerhead mm-camera daemon with the Pantech sensor libraries (the
+# rear ones in the device trees),
 # over the camera_v2 port of the kernel
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-impl \
@@ -70,9 +71,7 @@ PRODUCT_PACKAGES += \
     libmmcamera_interface \
     libmmjpeg_interface \
     libqomx_core \
-    libmmcamera_imx214 \
     libmmcamera_s5k6b2yx \
-    libmmcamera_rumba_sa_eeprom \
     libshim_af_tune \
     libshim_isp_dual \
     libshim_faceproc \
