@@ -5,3 +5,8 @@ allow sensors sensors_misc_data_file:file create_file_perms;
 # Its sensor list in /system/etc, where the legacy daemon looks for it
 typeattribute sensors vendor_executes_system_violators;
 allow sensors system_file:file r_file_perms;
+# It raises the priority of its threads
+allow sensors self:capability sys_nice;
+# The wakelock files are not its own, and it gives up root before it could
+# write them anyway (no CAP_BLOCK_SUSPEND): it goes on without them
+dontaudit sensors self:capability dac_override;

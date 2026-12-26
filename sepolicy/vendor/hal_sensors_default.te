@@ -2,3 +2,5 @@ unix_socket_connect(hal_sensors_default, sensors, sensors)
 allow hal_sensors_default sensors_device:chr_file getattr;
 # Debug switches the legacy HAL looks up, it runs with the defaults
 dontaudit hal_sensors_default persist_debug_prop:file r_file_perms;
+# It only needs to connect to the socket of the daemon
+dontaudit hal_sensors_default sensors_socket:sock_file read;

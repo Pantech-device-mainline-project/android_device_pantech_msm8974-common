@@ -4,3 +4,9 @@ allow netmgrd system_file:file { execute execute_no_trans getattr lock map open 
 allow netmgrd shell_exec:file rx_file_perms;
 allow netmgrd toolbox_exec:file rx_file_perms;
 get_prop(netmgrd, vendor_netmgrd_prop)
+# ndc asks netd for the networks of the modem proxy and iwlan, which nothing
+# here uses: mobile data is set up without them
+dontaudit netmgrd servicemanager:binder call;
+dontaudit netmgrd boot_status_prop:file read;
+dontaudit netmgrd fs_bpf:dir search;
+dontaudit netmgrd net_data_file:dir read;
