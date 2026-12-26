@@ -33,19 +33,34 @@ using android::base::WriteStringToFile;
 namespace {
 
 constexpr char kModeGlob[] = "/sys/bus/i2c/devices/*/touch_mode";
-constexpr char kPenState[] = "/sys/devices/platform/vpen-detect/state";
+constexpr char kKeyGloveGlob[] = "/sys/bus/i2c/devices/*/glove_mode";
+constexpr char kPenSlot[] = "/sys/devices/platform/vpen-detect/state";
 constexpr char kPenUevent[] = "PEN_STATE=";
 
-// Set by the settings of the touch HAL and of the pen app
+constexpr char kPenProp[] = "ro.vendor.touch.pen";
+// Set by this HAL from the settings
 constexpr char kGloveProp[] = "persist.vendor.touch.glove";
+// Set by the pen settings where the pen is switched on: 0 or 1
+constexpr char kStylusProp[] = "persist.vendor.touch.stylus";
+// Set by the pen app of the note phones: off, letter or draw
 constexpr char kPenModeProp[] = "persist.vendor.vpen.mode";
 
 enum Mode {
     MODE_NORMAL = 0,
     MODE_GLOVE = 1,
-    MODE_PEN_LETTER = 2,
+    MODE_PEN = 2,
     MODE_PEN_DRAW = 3,
 };
+
+std::string findOne(const char* pattern) {
+    std::string path;
+    glob_t g;
+
+    if (!glob(pattern, 0, nullptr, &g) && g.gl_pathc) path = g.gl_pathv[0];
+    globfree(&g);
+
+    return path;
+}
 
 }  // namespace
 
@@ -54,12 +69,10 @@ TouchMode& TouchMode::get() {
     return instance;
 }
 
-TouchMode::TouchMode() {
-    glob_t g;
-
-    if (!glob(kModeGlob, 0, nullptr, &g) && g.gl_pathc) mModePath = g.gl_pathv[0];
-    globfree(&g);
-
+TouchMode::TouchMode()
+    : mPen(GetProperty(kPenProp, "")),
+      mModePath(findOne(kModeGlob)),
+      mKeyGlovePath(findOne(kKeyGloveGlob)) {
     if (mModePath.empty()) LOG(ERROR) << "No touch_mode";
 }
 
@@ -74,28 +87,28 @@ bool TouchMode::setGloveEnabled(bool enabled) {
     return true;
 }
 
-// Without a pen slot the pen never comes out
-bool TouchMode::penIn() {
-    std::string state;
+// The pen mode in use, or the normal mode without the pen
+int TouchMode::penMode() {
+    if (mPen == "switch") return GetBoolProperty(kStylusProp, false) ? MODE_PEN : MODE_NORMAL;
 
-    if (!ReadFileToString(kPenState, &state)) return true;
+    if (mPen == "slot") {
+        std::string state;
 
-    return Trim(state) != "0";
+        if (!ReadFileToString(kPenSlot, &state) || Trim(state) != "0") return MODE_NORMAL;
+
+        std::string mode = GetProperty(kPenModeProp, "letter");
+        if (mode == "letter") return MODE_PEN;
+        if (mode == "draw") return MODE_PEN_DRAW;
+    }
+
+    return MODE_NORMAL;
 }
 
 void TouchMode::update() {
     std::lock_guard<std::mutex> lock(mLock);
-    std::string penMode = GetProperty(kPenModeProp, "letter");
-    int mode;
+    int mode = penMode();
 
-    if (!penIn() && penMode == "letter")
-        mode = MODE_PEN_LETTER;
-    else if (!penIn() && penMode == "draw")
-        mode = MODE_PEN_DRAW;
-    else if (gloveEnabled())
-        mode = MODE_GLOVE;
-    else
-        mode = MODE_NORMAL;
+    if (mode == MODE_NORMAL && gloveEnabled()) mode = MODE_GLOVE;
 
     if (mode == mMode || mModePath.empty()) return;
 
@@ -104,12 +117,17 @@ void TouchMode::update() {
         return;
     }
 
+    // The keys take gloves and pens alike, as the vendor ROM had them
+    if (!mKeyGlovePath.empty() &&
+        !WriteStringToFile(mode == MODE_NORMAL ? "0" : "1", mKeyGlovePath))
+        PLOG(ERROR) << "Cannot set the glove mode of the keys";
+
     LOG(INFO) << "Touch mode " << mode;
     mMode = mode;
 }
 
 // The uevents of the pen slot
-void TouchMode::watchPen() {
+void TouchMode::watchPenSlot() {
     struct sockaddr_nl addr = {
             .nl_family = AF_NETLINK,
             .nl_groups = 1,
@@ -138,12 +156,12 @@ void TouchMode::watchPen() {
     }
 }
 
-// The pen setting of the pen app
-void TouchMode::watchPenSetting() {
+// A setting of the pen app
+void TouchMode::watchProp(const char* name) {
     uint32_t serial = 0;
 
     for (;;) {
-        const prop_info* pi = __system_property_find(kPenModeProp);
+        const prop_info* pi = __system_property_find(name);
 
         if (!pi) {
             // Until the app sets it first
@@ -159,9 +177,11 @@ void TouchMode::watchPenSetting() {
 void TouchMode::start() {
     update();
 
-    if (!access(kPenState, F_OK)) {
-        std::thread(&TouchMode::watchPen, this).detach();
-        std::thread(&TouchMode::watchPenSetting, this).detach();
+    if (mPen == "slot") {
+        std::thread(&TouchMode::watchPenSlot, this).detach();
+        std::thread(&TouchMode::watchProp, this, kPenModeProp).detach();
+    } else if (mPen == "switch") {
+        std::thread(&TouchMode::watchProp, this, kStylusProp).detach();
     }
 }
 

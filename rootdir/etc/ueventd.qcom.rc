@@ -23,9 +23,11 @@ firmware_directories /vendor/firmware/
 /sys/class/leds/*         delay_on         0664   system   system
 /sys/class/leds/*         delay_off        0664   system   system
 
-# The touch modes of the Atmel touchscreens, for the touch HAL
+# The touch modes of the touchscreens and touch keys, for the touch HAL
 /sys/devices/platform/soc/*.i2c/i2c-*/*-004a touch_mode  0664   system   system
 /sys/devices/platform/soc/*.i2c/i2c-*/*-004a pen_text    0664   system   system
+/sys/devices/platform/soc/*.i2c/i2c-*/*-0049 touch_mode  0664   system   system
+/sys/devices/platform/soc/*.i2c/i2c-*/*-0060 glove_mode  0664   system   system
 
 # Camera: the camera_v2 nodes and the ION emulation of the kernel
 /dev/video*               0660   system     camera

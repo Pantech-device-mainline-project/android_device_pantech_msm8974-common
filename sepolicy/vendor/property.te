@@ -15,6 +15,6 @@ vendor_public_prop(vendor_timekeep_prop)
 # The length of the haptic clicks, set per device in vendor.prop
 vendor_internal_prop(vendor_vibrator_prop)
 
-# The touch modes: high sensitivity, set by the touch HAL, and the pen mode,
-# set by the pen app, both read by the touch HAL
+# The touch modes: the kind of pen, set per device, high sensitivity, set by
+# the touch HAL, and the pen settings, set by the pen apps
 vendor_public_prop(vendor_touch_prop)

@@ -12,9 +12,15 @@
 namespace vendor::lineage::touch::pantech {
 
 /*
- * The one writer of the touch mode of the Atmel touchscreen (touch_mode):
- * the pen modes while the pen is out of its slot, else high sensitivity
- * when enabled, else normal.
+ * The one writer of the touch mode, which the touchscreen drivers number
+ * alike: 0 the fingers, 1 high sensitivity (gloves), 2 the pen, 3 the pen
+ * drawing where the touchscreen tells it from writing.
+ *
+ * ro.vendor.touch.pen tells how the pen is used:
+ *  slot   - the pen of the note phones, in use as it is out of its slot,
+ *           to write or to draw as the pen app is set
+ *  switch - a pen like any other, in use as it is switched on in the pen
+ *           settings
  */
 class TouchMode {
   public:
@@ -23,19 +29,22 @@ class TouchMode {
     bool gloveEnabled();
     bool setGloveEnabled(bool enabled);
 
-    // Follows the pen slot and the pen setting from then on
+    // Sets the mode and follows the pen from then on
     void start();
 
   private:
     TouchMode();
 
+    int penMode();
     void update();
-    bool penIn();
-    void watchPen();
-    void watchPenSetting();
+    void watchPenSlot();
+    void watchProp(const char* name);
 
     std::mutex mLock;
+    std::string mPen;
     std::string mModePath;
+    // The touch keys of some, which take gloves too
+    std::string mKeyGlovePath;
     int mMode = -1;
 };
 
