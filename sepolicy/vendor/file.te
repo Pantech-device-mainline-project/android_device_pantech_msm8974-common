@@ -23,3 +23,6 @@ type camera_socket, file_type;
 
 # FPC1080 fingerprint sensor
 type fpc1080_device, dev_type;
+
+# The pen slot and the touch modes the pen app switches
+type sysfs_vpen, fs_type, sysfs_type;

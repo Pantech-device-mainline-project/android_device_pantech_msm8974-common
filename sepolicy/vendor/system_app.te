@@ -3,3 +3,6 @@ get_prop(system_app, vendor_qcom_ims_prop)
 # zram settings: show the size and use of zram
 allow system_app sysfs_zram:dir search;
 allow system_app sysfs_zram:file r_file_perms;
+
+# The pen app: the pen slot and the touch modes
+allow system_app sysfs_vpen:file rw_file_perms;
