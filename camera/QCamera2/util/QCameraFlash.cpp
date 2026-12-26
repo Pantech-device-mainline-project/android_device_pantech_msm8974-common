@@ -212,39 +212,49 @@ int32_t QCameraFlash::initFlash(const int camera_id)
 void QCameraFlash::getFlashNode(const int camera_id,
         char (&flashNode)[QCAMERA_MAX_FILEPATH_LENGTH])
 {
-    int dev_fd = 0;
-    char dev_name[32];
-    int32_t num_entities = 1;
-
     flashNode[0] = '\0';
 
-    snprintf(dev_name, sizeof(dev_name), "/dev/media%d", camera_id);
-    dev_fd = open(dev_name, O_RDWR | O_NONBLOCK);
-    if (dev_fd < 0) {
-        ALOGE("Can't open /dev/media%d\n", camera_id);
-        goto close_fd;
-    }
+    /* The flash is on the configuration media device, whatever the camera
+     * id: look for that device by its model */
+    for (int num_media = 0; ; num_media++) {
+        char dev_name[32];
+        struct media_device_info mdev_info;
+        int dev_fd;
 
-    while (1) {
-        struct media_entity_desc entity;
-        memset(&entity, 0, sizeof(entity));
-        entity.id = num_entities++;
-        if (ioctl(dev_fd, MEDIA_IOC_ENUM_ENTITIES, &entity) < 0) {
-            CDBG("Done enumerating /dev/media%d entities\n", camera_id);
-            break;
+        snprintf(dev_name, sizeof(dev_name), "/dev/media%d", num_media);
+        dev_fd = open(dev_name, O_RDWR | O_NONBLOCK);
+        if (dev_fd < 0) {
+            ALOGE("%s: No camera media device for camera id: %d",
+                  __func__, camera_id);
+            return;
         }
-        if(entity.type == MEDIA_ENT_T_V4L2_SUBDEV &&
-           entity.group_id == MSM_CAMERA_SUBDEV_LED_FLASH) {
-            strlcpy(flashNode, entity.name, QCAMERA_MAX_FILEPATH_LENGTH);
-            ALOGI("%s: cameraId=%d, flashNode='%s']\n", __func__,
-                  camera_id, flashNode);
-            break;
-        }
-    }
 
-close_fd:
-    close(dev_fd);
-    dev_fd = -1;
+        memset(&mdev_info, 0, sizeof(mdev_info));
+        if (ioctl(dev_fd, MEDIA_IOC_DEVICE_INFO, &mdev_info) < 0 ||
+            strncmp(mdev_info.model, MSM_CONFIGURATION_NAME,
+                    sizeof(mdev_info.model)) != 0) {
+            close(dev_fd);
+            continue;
+        }
+
+        for (int32_t num_entities = 1; ; num_entities++) {
+            struct media_entity_desc entity;
+            memset(&entity, 0, sizeof(entity));
+            entity.id = num_entities;
+            if (ioctl(dev_fd, MEDIA_IOC_ENUM_ENTITIES, &entity) < 0)
+                break;
+            if (entity.type == MEDIA_ENT_T_V4L2_SUBDEV &&
+                entity.group_id == MSM_CAMERA_SUBDEV_LED_FLASH) {
+                strlcpy(flashNode, entity.name, QCAMERA_MAX_FILEPATH_LENGTH);
+                ALOGI("%s: cameraId=%d, flashNode='%s']\n", __func__,
+                      camera_id, flashNode);
+                break;
+            }
+        }
+
+        close(dev_fd);
+        return;
+    }
 }
 
 /*===========================================================================
