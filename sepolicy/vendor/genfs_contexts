@@ -26,6 +26,10 @@ genfscon sysfs /devices/platform/soc/f9200000.usb/power_supply	u:object_r:sysfs_
 genfscon sysfs /devices/platform/i2c-charger/i2c-0/0-0006/power_supply	u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-3/3-0036/power_supply	u:object_r:sysfs_batteryinfo:s0
 
+# EF56: SMB349 charger, MAX17058 fuel gauge
+genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-1/1-002d/power_supply	u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-2/2-0036/power_supply	u:object_r:sysfs_batteryinfo:s0
+
 # RTC
 genfscon sysfs /devices/platform/soc/fc4cf000.spmi/spmi-0/0-00/fc4cf000.spmi:pm8941@0:rtc@6000/rtc	u:object_r:sysfs_rtc:s0
 
@@ -90,6 +94,9 @@ genfscon sysfs /devices/platform/soc/f9928000.i2c/i2c-11/11-0028/wakeup	u:object
 genfscon sysfs /devices/platform/i2c-charger/i2c-0/0-0006/power_supply/smb347-usb/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-3/3-0036/power_supply/battery/wakeup	u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/f9928000.i2c/i2c-2/2-0028/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-1/1-002d/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9967000.i2c/i2c-1/1-002d/power_supply/smb347-usb/wakeup	u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/f9927000.i2c/i2c-2/2-0036/power_supply/battery/wakeup	u:object_r:sysfs_wakeup:s0
 # The SMD channels of the modem, under its remote processor numbered as it
 # probes
 genfscon sysfs /devices/platform/soc/fc880000.remoteproc/remoteproc/remoteproc0/remoteproc0:smd-edge	u:object_r:sysfs_wakeup:s0
