@@ -36,3 +36,6 @@ vendor.rild.libpath=/vendor/lib/libril-qc-qmi-1.so
 
 # Memory: ZRAM (the fstab), which the framework toggles through this
 persist.sys.zram_enabled=1
+
+# The battery screen draws 32 bits per pixel only
+ro.minui.pixel_format=RGBX_8888

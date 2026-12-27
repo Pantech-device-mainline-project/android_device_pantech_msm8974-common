@@ -107,6 +107,17 @@ on early-boot
     wait /dev/smdcntl0 10
     start vendor.qmuxd
 
+# The battery screen while the phone charges switched off: init starts the
+# class in the charger mode of the bootloader. Not critical, so that a crash
+# of it does not reboot the phone over and over.
+service charger /system/bin/charger
+    class charger
+    seclabel u:r:charger:s0
+    user system
+    group system graphics input wakelock
+    capabilities SYS_BOOT
+    file /dev/kmsg w
+
 on shutdown
     stop vendor.rmtfs
 
