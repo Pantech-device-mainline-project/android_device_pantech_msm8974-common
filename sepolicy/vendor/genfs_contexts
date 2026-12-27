@@ -69,6 +69,8 @@ genfscon sysfs /devices/platform/fd80000.rmtfs/rmtfs	u:object_r:vendor_sysfs_rmt
 # The pen slot and the touch modes of the touchscreens and touch keys, for
 # the touch HAL
 genfscon sysfs /devices/platform/vpen-detect/state	u:object_r:sysfs_touch_mode:s0
+genfscon sysfs /devices/platform/soc/f9924000.i2c/i2c-0/0-004a/touch_mode	u:object_r:sysfs_touch_mode:s0
+genfscon sysfs /devices/platform/soc/f9924000.i2c/i2c-0/0-004a/pen_text	u:object_r:sysfs_touch_mode:s0
 genfscon sysfs /devices/platform/soc/f9924000.i2c/i2c-1/1-004a/touch_mode	u:object_r:sysfs_touch_mode:s0
 genfscon sysfs /devices/platform/soc/f9924000.i2c/i2c-1/1-004a/pen_text	u:object_r:sysfs_touch_mode:s0
 genfscon sysfs /devices/platform/soc/f9924000.i2c/i2c-2/2-0049/touch_mode	u:object_r:sysfs_touch_mode:s0
