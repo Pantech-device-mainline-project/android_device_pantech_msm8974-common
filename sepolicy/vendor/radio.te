@@ -1,0 +1,5 @@
+# qcrilmsgtunnel talks to the RIL through its OEM socket in the qmux
+# directory, and tries again every few seconds when it cannot
+allow radio qmuxd_socket:dir search;
+allow radio qmuxd_socket:sock_file write;
+allow radio rild:unix_stream_socket connectto;
