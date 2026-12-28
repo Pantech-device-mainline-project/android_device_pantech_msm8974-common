@@ -66,7 +66,7 @@ function blob_fixup() {
             printf '\x08' | dd of="${2}" bs=1 seek=$((0x2fb68)) count=1 \
                 conv=notrunc 2>/dev/null
             ;;
-        vendor/firmware/libpn547_fw.so | vendor/firmware/libpn547_fw_platform.so | vendor/firmware/libpn547_pku.so)
+        vendor/firmware/libpn547_fw.so | vendor/firmware/libpn547_fw_platform.so)
             # Text relocations, which the linker refuses: the only one is the
             # literal of __on_dlclose that holds the address of __dso_handle.
             # Load it PC relative (ldr r0, [pc, #4]; add r0, pc, r0, literal
@@ -74,8 +74,6 @@ function blob_fixup() {
             # drop DT_TEXTREL (now DT_BIND_NOW) and DF_TEXTREL.
             if [ "${1##*/}" = libpn547_fw.so ]; then
                 set -- "${1}" "${2}" 0x404 '\x10\x94' 0x3d0 0x10bc 0x10d0 '\x02'
-            elif [ "${1##*/}" = libpn547_pku.so ]; then
-                set -- "${1}" "${2}" 0x3dc '\xb8\xa4' 0x360 0xf98 0xfac '\x0a'
             else
                 set -- "${1}" "${2}" 0x3dc '\x48\x1d' 0x360 0xf98 0xfac '\x0a'
             fi
