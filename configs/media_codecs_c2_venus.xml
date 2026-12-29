@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-    The Venus H.264 encoder of the mainline kernel through the V4L2 Codec2
-    HAL, with the limits the OMX encoder of the msm8974 devices declares:
-    up to 4096x2160 and 972000 macroblocks a second (2160p30, 1080p60).
-    The decoders stay on the Codec2 software codecs.
+    The Venus H.264 encoder and decoder of the mainline kernel through the
+    V4L2 Codec2 HAL, with the limits the OMX codecs of the msm8974 devices
+    declare: up to 4096x2160 and 972000 macroblocks a second (2160p30).
 -->
 <MediaCodecs>
     <Encoders>
@@ -25,8 +24,17 @@
             <Limit name="block-count" range="1-34560" />
             <Limit name="blocks-per-second" range="1-972000" />
             <Limit name="bitrate" range="1-100000000" />
+            <Limit name="frame-rate" range="1-240" />
             <Feature name="adaptive-playback" />
             <Limit name="concurrent-instances" max="8" />
+            <Limit name="performance-point-4096x2160" value="28" />
+            <Limit name="performance-point-3840x2160" value="30" />
+            <Limit name="performance-point-1920x1080" value="60" />
+            <Limit name="performance-point-1280x720" value="60" />
+            <Limit name="measured-frame-rate-320x240" range="220-230" />
+            <Limit name="measured-frame-rate-720x480" range="220-230" />
+            <Limit name="measured-frame-rate-1280x720" range="105-110" />
+            <Limit name="measured-frame-rate-1920x1080" range="90-95" />
         </MediaCodec>
     </Decoders>
 </MediaCodecs>
