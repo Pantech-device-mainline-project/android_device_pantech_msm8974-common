@@ -177,6 +177,15 @@ def set_reg16(regs, addr, value):
         r[0][1] = v
 
 
+def write_regs(values):
+    """Set registers to values, adding those the setting does not write."""
+    def adjust(regs):
+        left = {int(a, 16): int(v, 16) for a, v in values.items()}
+        regs = [(r[0], left.pop(r[0], r[1]), r[2]) for r in regs]
+        return regs + [(a, v, 0) for a, v in sorted(left.items())]
+    return adjust
+
+
 def crop_resolution(m, base, clock_regs, pixel_array, then=None):
     """
     Turn the resolution setting of mode base into one for mode m: its size
@@ -234,6 +243,7 @@ class Gen:
                     for a in (arr + 8 * i for i in range(size))]
             if adjust:
                 regs = adjust(regs)
+            size = len(regs)
             self.emit('static struct msm_camera_i2c_reg_array %s_array[] = {' % cname)
             for r in regs:
                 self.emit('    { 0x%04x, 0x%04x, %d },' % tuple(r))
@@ -501,7 +511,8 @@ class Gen:
 
         for f in ('start_settings', 'stop_settings', 'groupon_settings', 'groupoff_settings'):
             lib[f] = self.named_reg_setting(f)
-        lib['init_settings_array'] = self.reg_settings_array('init_settings_array')
+        lib['init_settings_array'] = self.reg_settings_array(
+            'init_settings_array', adjust={0: write_regs(extra.get('init_regs', {}))})
         adjust = {i: halve_output_clock for i in halved}
         for i, d in self.cropped.items():
             adjust[i] = crop_resolution(info[i], info[d['from']], self.res_regs(d['clock_from']),
