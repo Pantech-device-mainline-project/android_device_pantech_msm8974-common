@@ -3219,17 +3219,22 @@ void QCamera3HardwareInterface::completeResult(CameraMetadata &result,
     }
 
     /*
-     * Nor a lens shading map, which the daemon runs without: report a flat
-     * one to the requests that want it.
+     * The daemon starts to report the lens shading map a few frames after it
+     * is asked to, and skips some later: repeat the last one, or give a flat
+     * one before the first. Give none to the requests that do not want it.
      */
     result.update(ANDROID_STATISTICS_LENS_SHADING_MAP_MODE,
             &lens_shading_map_mode, 1);
-    result.erase(ANDROID_STATISTICS_LENS_SHADING_MAP);
-    if (lens_shading_map_mode == ANDROID_STATISTICS_LENS_SHADING_MAP_MODE_ON) {
+    if (lens_shading_map_mode != ANDROID_STATISTICS_LENS_SHADING_MAP_MODE_ON) {
+        result.erase(ANDROID_STATISTICS_LENS_SHADING_MAP);
+    } else if (!result.exists(ANDROID_STATISTICS_LENS_SHADING_MAP)) {
+        camera_metadata_ro_entry_t entry = last.find(ANDROID_STATISTICS_LENS_SHADING_MAP);
         size_t size = 4 * caps->lens_shading_map_size.width *
                 caps->lens_shading_map_size.height;
         float map[4 * CAM_MAX_SHADING_MAP_WIDTH * CAM_MAX_SHADING_MAP_HEIGHT];
-        if (size > 0 && size <= sizeof(map) / sizeof(map[0])) {
+        if (entry.count) {
+            result.update(entry);
+        } else if (size > 0 && size <= sizeof(map) / sizeof(map[0])) {
             for (size_t i = 0; i < size; i++)
                 map[i] = 1.0f;
             result.update(ANDROID_STATISTICS_LENS_SHADING_MAP, map, size);
@@ -6110,15 +6115,10 @@ int QCamera3HardwareInterface::translateToHalMetadata
     }
 
     if (frame_settings.exists(ANDROID_STATISTICS_LENS_SHADING_MAP_MODE)) {
-        /*
-         * With the shading map statistics on, the ISP fails to start full
-         * size streams. The results carry a flat map instead.
-         */
-        uint8_t lensShadingMapMode = ANDROID_STATISTICS_LENS_SHADING_MAP_MODE_OFF;
         mLensShadingMapMode =
             frame_settings.find(ANDROID_STATISTICS_LENS_SHADING_MAP_MODE).data.u8[0];
         rc = AddSetMetaEntryToBatch(hal_metadata, CAM_INTF_META_LENS_SHADING_MAP_MODE,
-                sizeof(lensShadingMapMode), &lensShadingMapMode);
+                sizeof(mLensShadingMapMode), &mLensShadingMapMode);
     }
 
     if (frame_settings.exists(ANDROID_CONTROL_AE_REGIONS)) {
