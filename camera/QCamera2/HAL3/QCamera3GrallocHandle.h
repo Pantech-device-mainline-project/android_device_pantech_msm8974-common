@@ -53,6 +53,12 @@ static inline int grallocHandleWidth(buffer_handle_t h)
     return (int)crosHandle(h)->width;
 }
 
+/* The bytes from one line of a RAW16 buffer to the next */
+static inline size_t grallocHandleRaw16Stride(buffer_handle_t h)
+{
+    return crosHandle(h)->strides[0];
+}
+
 }; // namespace qcamera
 
 #else
@@ -77,8 +83,26 @@ static inline int grallocHandleWidth(buffer_handle_t h)
     return ((const private_handle_t *)h)->width;
 }
 
+/* The bytes from one line of a RAW16 buffer to the next */
+static inline size_t grallocHandleRaw16Stride(buffer_handle_t h)
+{
+    return ((((const private_handle_t *)h)->width + 15) & ~15) * 2;
+}
+
 }; // namespace qcamera
 
 #endif
+
+namespace qcamera {
+
+/* The formats that hold the data of the sensor, all sent as MIPI RAW10 */
+static inline bool isRawFormat(int format)
+{
+    return format == HAL_PIXEL_FORMAT_RAW_OPAQUE ||
+            format == HAL_PIXEL_FORMAT_RAW10 ||
+            format == HAL_PIXEL_FORMAT_RAW16;
+}
+
+}; // namespace qcamera
 
 #endif

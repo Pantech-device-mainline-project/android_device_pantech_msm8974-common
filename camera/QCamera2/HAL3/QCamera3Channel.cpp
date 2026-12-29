@@ -29,6 +29,7 @@
 
 #define LOG_TAG "QCamera3Channel"
 //#define LOG_NDEBUG 0
+#include <arm_neon.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <cstdlib>
@@ -516,11 +517,12 @@ int32_t QCamera3RegularChannel::initialize()
         }
     } else if(mCamera3Stream->format == HAL_PIXEL_FORMAT_YCbCr_420_888) {
          streamFormat = CAM_GRALLOC_YUV_FORMAT;
-    } else if (mCamera3Stream->format == HAL_PIXEL_FORMAT_RAW_OPAQUE ||
-            mCamera3Stream->format == HAL_PIXEL_FORMAT_RAW16) {
+    } else if (isRawFormat(mCamera3Stream->format)) {
         // Bayer pattern doesn't matter here.
-        // All CAMIF raw format uses 10bit.
-        streamFormat = CAM_FORMAT_BAYER_QCOM_RAW_10BPP_GBRG;
+        // The daemon takes the MIPI formats from the raw interface of one VFE,
+        // and the others from the CAMIF, which both VFEs share for a full size
+        // frame. It does not set up the two halves right for raw data.
+        streamFormat = CAM_FORMAT_BAYER_MIPI_RAW_10BPP_GBRG;
     } else {
 
         //TODO: Fail for other types of streams for now
@@ -922,11 +924,11 @@ void QCamera3RawChannel::dumpRawSnapshot(mm_camera_buf_def_t *frame)
 
 void QCamera3RawChannel::convertToRaw16(mm_camera_buf_def_t *frame)
 {
-    // Convert image buffer from Opaque raw format to RAW16 format
-    // 10bit Opaque raw is stored in the format of:
-    // 0000 - p5 - p4 - p3 - p2 - p1 - p0
-    // where p0 to p5 are 6 pixels (each is 10bit)_and most significant
-    // 4 bits are 0s. Each 64bit word contains 6 pixels.
+    // The MIPI RAW10 lines hold 4 pixels in 5 bytes: the upper 8 bits of
+    // each, then the lower 2 bits of all four, first pixel lowest.
+    static const uint8_t upperIdx[8] = {0, 1, 2, 3, 5, 6, 7, 8};
+    static const uint8_t lowerIdx[8] = {4, 4, 4, 4, 9, 9, 9, 9};
+    static const int8_t lowerShift[8] = {0, -2, -4, -6, 0, -2, -4, -6};
 
     QCamera3Stream *stream = getStreamByIndex(0);
     cam_dimension_t dim;
@@ -937,22 +939,38 @@ void QCamera3RawChannel::convertToRaw16(mm_camera_buf_def_t *frame)
     memset(&offset, 0, sizeof(cam_frame_len_offset_t));
     stream->getFrameOffset(offset);
 
-    uint32_t raw16_stride = (dim.width + 15) & ~15;
-    uint16_t* raw16_buffer = (uint16_t *)frame->buffer;
+    buffer_handle_t *handle =
+            (buffer_handle_t *)mMemory.getBufferHandle(frame->buf_idx);
+    if (handle == NULL) {
+        ALOGE("%s: no handle for buffer %d", __func__, frame->buf_idx);
+        return;
+    }
+    size_t raw16_stride = grallocHandleRaw16Stride(*handle);
+    size_t raw10_stride = offset.mp[0].stride;
 
-    // In-place format conversion.
-    // Raw16 format always occupy more memory than opaque raw10.
-    // Convert to Raw16 by iterating through all pixels from bottom-right
-    // to top-left of the image.
-    // One special notes:
-    // 1. Cross-platform raw16's stride is 16 pixels.
-    // 2. Opaque raw10's stride is 6 pixels, and aligned to 16 bytes.
-    for (int y = dim.height-1; y >= 0; y--) {
-        uint64_t* row_start = (uint64_t *)frame->buffer +
-            y * offset.mp[0].stride / 8;
-        for (int x = dim.width-1;  x >= 0; x--) {
-            uint16_t raw16_pixel = 0x3FF & (row_start[x/6] >> (10*(x%6)));
-            raw16_buffer[y*raw16_stride+x] = raw16_pixel;
+    const uint8x8_t upper = vld1_u8(upperIdx);
+    const uint8x8_t lower = vld1_u8(lowerIdx);
+    const int8x8_t shift = vld1_s8(lowerShift);
+    const uint8x8_t mask = vdup_n_u8(3);
+
+    // RAW16 takes more room in every line, so go from the last pixel to the
+    // first to convert in place.
+    for (int y = dim.height - 1; y >= 0; y--) {
+        const uint8_t *src = (const uint8_t *)frame->buffer + y * raw10_stride;
+        uint16_t *dst = (uint16_t *)((uint8_t *)frame->buffer + y * raw16_stride);
+        int x = dim.width;
+
+        for (; x & 7; x--) {
+            const uint8_t *group = src + (x - 1) / 4 * 5;
+            int i = (x - 1) & 3;
+            dst[x - 1] = group[i] << 2 | ((group[4] >> (2 * i)) & 3);
+        }
+        for (x -= 8; x >= 0; x -= 8) {
+            uint8x16_t in = vld1q_u8(src + x / 4 * 5);
+            uint8x8x2_t t = {{ vget_low_u8(in), vget_high_u8(in) }};
+            uint8x8_t lo = vand_u8(vshl_u8(vtbl2_u8(t, lower), shift), mask);
+            vst1q_u16(dst + x, vorrq_u16(vshll_n_u8(vtbl2_u8(t, upper), 2),
+                    vmovl_u8(lo)));
         }
     }
 }

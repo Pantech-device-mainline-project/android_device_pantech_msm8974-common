@@ -568,13 +568,16 @@ int QCamera3HardwareInterface::validateStreamDimensions(
             case ANDROID_SCALER_AVAILABLE_FORMATS_RAW16:
             case ANDROID_SCALER_AVAILABLE_FORMATS_RAW_OPAQUE:
             case HAL_PIXEL_FORMAT_RAW10:
-                /*
-                 * The daemon never sets up the buffers of a RAW stream when
-                 * both VFEs share a full size frame, and the write masters
-                 * then fault the IOMMU and hang the device.
-                 */
-                ALOGE("%s: RAW streams are not supported", __func__);
-                return -EINVAL;
+                for (int i = 0;
+                      i < gCamCapability[mCameraId]->supported_raw_dim_cnt; i++){
+                    if (gCamCapability[mCameraId]->raw_dim[i].width
+                            == (int32_t) newStream->width
+                        && gCamCapability[mCameraId]->raw_dim[i].height
+                            == (int32_t) newStream->height) {
+                        sizeFound = true;
+                    }
+                }
+                break;
             case HAL_PIXEL_FORMAT_BLOB:
                 for (int i = 0;
                   i < gCamCapability[mCameraId]->picture_sizes_tbl_cnt;i++){
@@ -784,8 +787,7 @@ int QCamera3HardwareInterface::configureStreams(
 
     /* Create dummy stream if there is one single raw stream */
     if (streamList->num_streams == 1 &&
-            (streamList->streams[0]->format == HAL_PIXEL_FORMAT_RAW_OPAQUE ||
-            streamList->streams[0]->format == HAL_PIXEL_FORMAT_RAW16)) {
+            isRawFormat(streamList->streams[0]->format)) {
         mSupportChannel = new QCamera3SupportChannel(
                 mCameraHandle->camera_handle,
                 mCameraHandle->ops,
@@ -843,6 +845,7 @@ int QCamera3HardwareInterface::configureStreams(
               stream_config_info.type[i] = CAM_STREAM_TYPE_NON_ZSL_SNAPSHOT;
               break;
            case HAL_PIXEL_FORMAT_RAW_OPAQUE:
+           case HAL_PIXEL_FORMAT_RAW10:
            case HAL_PIXEL_FORMAT_RAW16:
               stream_config_info.type[i] = CAM_STREAM_TYPE_RAW;
               break;
@@ -899,6 +902,7 @@ int QCamera3HardwareInterface::configureStreams(
                     newStream->priv = channel;
                     break;
                 case HAL_PIXEL_FORMAT_RAW_OPAQUE:
+                case HAL_PIXEL_FORMAT_RAW10:
                 case HAL_PIXEL_FORMAT_RAW16:
                     newStream->max_buffers = QCamera3RawChannel::kMaxBuffers;
                     mRawChannel = new QCamera3RawChannel(
@@ -1142,8 +1146,7 @@ void QCamera3HardwareInterface::deriveMinFrameDuration()
         if ((*it)->stream->format == HAL_PIXEL_FORMAT_BLOB) {
             if (dimension > maxJpegDim)
                 maxJpegDim = dimension;
-        } else if ((*it)->stream->format == HAL_PIXEL_FORMAT_RAW_OPAQUE ||
-                (*it)->stream->format == HAL_PIXEL_FORMAT_RAW16) {
+        } else if (isRawFormat((*it)->stream->format)) {
             if (dimension > maxRawDim)
                 maxRawDim = dimension;
         } else {
@@ -1209,8 +1212,7 @@ int64_t QCamera3HardwareInterface::getMinFrameDuration(const camera3_capture_req
         const camera3_stream_t *stream = request->output_buffers[i].stream;
         if (stream->format == HAL_PIXEL_FORMAT_BLOB)
             hasJpegStream = true;
-        else if (stream->format == HAL_PIXEL_FORMAT_RAW_OPAQUE ||
-                stream->format == HAL_PIXEL_FORMAT_RAW16)
+        else if (isRawFormat(stream->format))
             hasRawStream = true;
     }
 
@@ -3395,8 +3397,7 @@ void QCamera3HardwareInterface::cleanAndSortStreamInfo()
     // Move preview/video/callback/snapshot streams into newList
     for (List<stream_info_t *>::iterator it = mStreamInfo.begin();
             it != mStreamInfo.end();) {
-        if ((*it)->stream->format != HAL_PIXEL_FORMAT_RAW_OPAQUE &&
-                (*it)->stream->format != HAL_PIXEL_FORMAT_RAW16) {
+        if (!isRawFormat((*it)->stream->format)) {
             newStreamInfo.push_back(*it);
             it = mStreamInfo.erase(it);
         } else
@@ -4074,13 +4075,10 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
     staticInfo.update(ANDROID_STATISTICS_INFO_MAX_SHARPNESS_MAP_VALUE,
             &gCamCapability[cameraId]->max_sharpness_map_value, 1);
 
-    /*
-     * RAW streams are refused, but GCam looks up a RAW format to set up HDR+
-     * for YUV streams too, so keep listing them.
-     */
     int32_t scalar_formats[] = {
             ANDROID_SCALER_AVAILABLE_FORMATS_RAW_OPAQUE,
             ANDROID_SCALER_AVAILABLE_FORMATS_RAW16,
+            HAL_PIXEL_FORMAT_RAW10,
             ANDROID_SCALER_AVAILABLE_FORMATS_YCbCr_420_888,
             ANDROID_SCALER_AVAILABLE_FORMATS_BLOB,
             HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED};
@@ -4172,6 +4170,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
         switch (scalar_formats[j]) {
         case ANDROID_SCALER_AVAILABLE_FORMATS_RAW16:
         case ANDROID_SCALER_AVAILABLE_FORMATS_RAW_OPAQUE:
+        case HAL_PIXEL_FORMAT_RAW10:
             for (int i = 0;
                 i < gCamCapability[cameraId]->supported_raw_dim_cnt; i++) {
                 available_stream_configs[idx] = scalar_formats[j];
@@ -4216,6 +4215,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
         switch (scalar_formats[j]) {
         case ANDROID_SCALER_AVAILABLE_FORMATS_RAW16:
         case ANDROID_SCALER_AVAILABLE_FORMATS_RAW_OPAQUE:
+        case HAL_PIXEL_FORMAT_RAW10:
             for (int i = 0;
                 i < gCamCapability[cameraId]->supported_raw_dim_cnt; i++) {
                 available_min_durations[idx] = scalar_formats[j];
@@ -4465,6 +4465,9 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
     available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_MANUAL_POST_PROCESSING;
     available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_READ_SENSOR_SETTINGS;
     available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_BURST_CAPTURE;
+    if (facingBack) {
+        available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_RAW;
+    }
     staticInfo.update(ANDROID_REQUEST_AVAILABLE_CAPABILITIES,
                       available_capabilities,
                       available_capabilities_count);
@@ -4759,32 +4762,8 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
                       1);
 
     //QCAMERA3_OPAQUE_RAW
-    uint8_t raw_format = QCAMERA3_OPAQUE_RAW_FORMAT_LEGACY;
-    cam_format_t fmt = CAM_FORMAT_BAYER_QCOM_RAW_10BPP_GBRG;
-    switch (gCamCapability[cameraId]->opaque_raw_fmt) {
-    case LEGACY_RAW:
-        if (gCamCapability[cameraId]->white_level == (1<<8)-1)
-            fmt = CAM_FORMAT_BAYER_QCOM_RAW_8BPP_GBRG;
-        else if (gCamCapability[cameraId]->white_level == (1<<10)-1)
-            fmt = CAM_FORMAT_BAYER_QCOM_RAW_10BPP_GBRG;
-        else if (gCamCapability[cameraId]->white_level == (1<<12)-1)
-            fmt = CAM_FORMAT_BAYER_QCOM_RAW_12BPP_GBRG;
-        raw_format = QCAMERA3_OPAQUE_RAW_FORMAT_LEGACY;
-        break;
-    case MIPI_RAW:
-        if (gCamCapability[cameraId]->white_level == (1<<8)-1)
-            fmt = CAM_FORMAT_BAYER_MIPI_RAW_8BPP_GBRG;
-        else if (gCamCapability[cameraId]->white_level == (1<<10)-1)
-            fmt = CAM_FORMAT_BAYER_MIPI_RAW_10BPP_GBRG;
-        else if (gCamCapability[cameraId]->white_level == (1<<12)-1)
-            fmt = CAM_FORMAT_BAYER_MIPI_RAW_12BPP_GBRG;
-        raw_format = QCAMERA3_OPAQUE_RAW_FORMAT_MIPI;
-        break;
-    default:
-        ALOGE("%s: unknown opaque_raw_format %d", __func__,
-                gCamCapability[cameraId]->opaque_raw_fmt);
-        break;
-    }
+    uint8_t raw_format = QCAMERA3_OPAQUE_RAW_FORMAT_MIPI;
+    cam_format_t fmt = CAM_FORMAT_BAYER_MIPI_RAW_10BPP_GBRG;
     staticInfo.update(QCAMERA3_OPAQUE_RAW_FORMAT, &raw_format, 1);
 
     int32_t strides[3*gCamCapability[cameraId]->supported_raw_dim_cnt];
