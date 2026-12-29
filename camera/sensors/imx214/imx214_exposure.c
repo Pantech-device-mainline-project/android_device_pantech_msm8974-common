@@ -31,6 +31,8 @@
 #define DIGITAL_GAIN_ADDR 0x020e
 #define DIGITAL_GAIN_CHANNELS 4
 
+const float sensor_black_per_gain[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+
 static float register_to_real_gain(uint16_t analog, uint16_t digital)
 {
     float gain;

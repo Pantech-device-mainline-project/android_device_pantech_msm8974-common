@@ -35,6 +35,9 @@
 #define DIGITAL_GAIN_ADDR 0x020e
 #define DIGITAL_GAIN_CHANNELS 4
 
+/* Measured with exposures of 12 to 320 us, taken back to no exposure */
+const float sensor_black_per_gain[4] = { 0.078f, 0.063f, 0.074f, 0.063f };
+
 static float register_to_real_gain(uint16_t analog, uint16_t digital)
 {
     float gain;

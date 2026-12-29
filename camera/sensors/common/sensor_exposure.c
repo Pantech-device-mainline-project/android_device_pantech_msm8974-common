@@ -31,8 +31,9 @@
 /* No resolution chosen yet; the stock libraries start from the same value */
 #define RES_INVALID 8
 
-/* Read by the HAL, see publish_output_size */
+/* Read by the HAL, see publish_output_size and publish_black_level */
 #define SENSOR_OUTPUT_PROP "vendor.camera.sensor.output"
+#define SENSOR_BLACK_PROP "vendor.camera.sensor.black"
 
 /* Set by the HAL, see apply_ois_mode and follow_full_size */
 #define HAL_VIDEO_PROP "vendor.camera.hal.video"
@@ -327,6 +328,25 @@ static void publish_output_size(uint32_t res)
         ALOGE("%s: could not set %s to %s", __func__, SENSOR_OUTPUT_PROP, value);
 }
 
+/*
+ * The black level is part of the static capabilities, a whole number for all
+ * gains. Leave what a gain adds to it in a property for the HAL:
+ * "<active width>x<active height>:<R>,<Gr>,<Gb>,<B>" for each 1x of gain.
+ */
+static void publish_black_level(void)
+{
+    sensor_active_array_t *active = sensor_lib_ptr.active_array;
+    const float *black = sensor_black_per_gain;
+    char value[PROP_VALUE_MAX];
+
+    if (!active)
+        return;
+    snprintf(value, sizeof(value), "%ux%u:%.3f,%.3f,%.3f,%.3f", active->width,
+            active->height, black[0], black[1], black[2], black[3]);
+    if (__system_property_set(SENSOR_BLACK_PROP, value) < 0)
+        ALOGE("%s: could not set %s to %s", __func__, SENSOR_BLACK_PROP, value);
+}
+
 static int32_t set_resolution(uint32_t res)
 {
     struct sensor_lib_out_info_array *out = sensor_lib_ptr.out_info_array;
@@ -341,6 +361,7 @@ static int32_t set_resolution(uint32_t res)
     }
     st.res = res;
     publish_output_size(res);
+    publish_black_level();
     return 0;
 }
 

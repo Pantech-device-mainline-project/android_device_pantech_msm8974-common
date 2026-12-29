@@ -24,9 +24,9 @@
  * does this the way the stock libmmcamera_imx179.so does: the line count
  * takes effect at once, the gain and the frame length one frame later.
  *
- * A sensor provides the two functions below and the sensor_lib_t named
- * sensor_lib_ptr. Each library is its own shared object, so the state in
- * sensor_exposure.c belongs to one sensor.
+ * A sensor provides the two functions below, sensor_black_per_gain and the
+ * sensor_lib_t named sensor_lib_ptr. Each library is its own shared object,
+ * so the state in sensor_exposure.c belongs to one sensor.
  */
 
 #ifndef __SENSOR_EXPOSURE_H__
@@ -41,6 +41,12 @@
 
 extern sensor_lib_t sensor_lib_ptr;
 extern sensor_exposure_table_t sensor_exposure_func_table;
+
+/*
+ * How far the black level of a sensor rises above its nominal value for each
+ * 1x of gain, in 10 bit steps for R, Gr, Gb and B.
+ */
+extern const float sensor_black_per_gain[4];
 
 /*
  * Turn real_gain into register values. Sets reg_gain to the analog gain,

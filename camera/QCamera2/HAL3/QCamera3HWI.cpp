@@ -3160,6 +3160,11 @@ void QCamera3HardwareInterface::completeResult(CameraMetadata &result,
         }
         result.update(ANDROID_SENSOR_NOISE_PROFILE, noise, 2 * channels);
     }
+    if (!result.exists(ANDROID_SENSOR_DYNAMIC_BLACK_LEVEL)) {
+        float black[4];
+        getBlackLevel(result.find(ANDROID_SENSOR_SENSITIVITY).data.i32[0], black);
+        result.update(ANDROID_SENSOR_DYNAMIC_BLACK_LEVEL, black, 4);
+    }
     if (!result.exists(ANDROID_FLASH_MODE)) {
         uint8_t flashMode = ANDROID_FLASH_MODE_OFF;
         result.update(ANDROID_FLASH_MODE, &flashMode, 1);
@@ -3598,6 +3603,38 @@ bool QCamera3HardwareInterface::getSensorOutputSize(int32_t *width, int32_t *hei
     *width = ow;
     *height = oh;
     return true;
+}
+
+/*===========================================================================
+ * FUNCTION   : getBlackLevel
+ *
+ * DESCRIPTION: black level at a sensitivity. The static one is a whole
+ *              number for all gains; the sensor libraries leave what each
+ *              1x of gain adds to it in vendor.camera.sensor.black as
+ *              "<active w>x<active h>:<R>,<Gr>,<Gb>,<B>"
+ *
+ * PARAMETERS :
+ *   @sensitivity : sensitivity of the frame
+ *   @black       : filled with the levels, in the order of the color filters
+ *
+ *==========================================================================*/
+void QCamera3HardwareInterface::getBlackLevel(int32_t sensitivity, float black[4])
+{
+    const cam_capability_t *caps = gCamCapability[mCameraId];
+    char value[PROPERTY_VALUE_MAX];
+    float gain = sensitivity / 100.0f;
+    float add[4];
+    int aw, ah;
+
+    property_get("vendor.camera.sensor.black", value, "");
+    /* Another camera, or one that has not started yet */
+    if (sscanf(value, "%dx%d:%f,%f,%f,%f", &aw, &ah, &add[0], &add[1],
+                &add[2], &add[3]) != 6 ||
+            aw != caps->active_array_size.width ||
+            ah != caps->active_array_size.height)
+        memset(add, 0, sizeof(add));
+    for (int i = 0; i < 4; i++)
+        black[i] = caps->black_level_pattern[i] + add[i] * gain;
 }
 
 /*===========================================================================
@@ -4638,7 +4675,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
        ANDROID_STATISTICS_FACE_LANDMARKS, ANDROID_STATISTICS_FACE_RECTANGLES,
        ANDROID_STATISTICS_FACE_SCORES,
        ANDROID_STATISTICS_LENS_SHADING_MAP,
-       ANDROID_SENSOR_NOISE_PROFILE,
+       ANDROID_SENSOR_NOISE_PROFILE, ANDROID_SENSOR_DYNAMIC_BLACK_LEVEL,
        ANDROID_SENSOR_GREEN_SPLIT};
     size_t result_keys_cnt =
             sizeof(result_keys_basic)/sizeof(result_keys_basic[0]);

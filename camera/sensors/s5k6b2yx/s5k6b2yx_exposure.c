@@ -26,6 +26,8 @@
 #define GAIN_REG_MAX 0x200
 #define DIGITAL_GAIN_ONE 0x100
 
+const float sensor_black_per_gain[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+
 int32_t sensor_calculate_exposure(float real_gain, uint16_t line_count,
         sensor_exposure_info_t *exp_info)
 {

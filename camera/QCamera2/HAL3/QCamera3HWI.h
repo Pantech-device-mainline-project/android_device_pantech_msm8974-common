@@ -133,6 +133,7 @@ public:
     static bool resetIfNeededROI(cam_area_t* roi, const cam_crop_region_t* scalerCropRegion);
     int32_t cropRegionToZoom(const cam_crop_region_t *cropRegion);
     bool getSensorOutputSize(int32_t *width, int32_t *height);
+    void getBlackLevel(int32_t sensitivity, float black[4]);
     void activeToSensorRect(cam_rect_t *rect);
     void sensorToActiveRect(cam_rect_t *rect);
     static void convertLandmarks(cam_face_detection_info_t face, int32_t* landmarks);
