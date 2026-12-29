@@ -1,0 +1,13 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_static {
+    name: "libinit_msm8974",
+    recovery_available: true,
+    srcs: ["libinit_msm8974.cpp"],
+    export_include_dirs: ["include"],
+    shared_libs: ["libbase"],
+}
