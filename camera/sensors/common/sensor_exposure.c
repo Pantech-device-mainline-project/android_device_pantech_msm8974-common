@@ -23,6 +23,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/system_properties.h>
+#include <time.h>
 
 #include <log/log.h>
 
@@ -45,6 +46,15 @@
 /* Frames after the start to set the OIS mode once more */
 #define OIS_MODE_RETRY_FRAME 10
 
+/* Time for a line count to reach a sensor that takes it at once */
+#define LINE_MARGIN_NS 200000
+/* Lines between two exposures it takes to write the line count of the second */
+#define LINE_WINDOW 130
+/* The least time from the start of a frame to the first call of the daemon */
+#define SOF_CALL_NS 800000
+/* How much the start of frame may move against the pixel clock in a frame */
+#define SOF_DRIFT_NS 20000
+
 /* frame_length_factor is Q10 */
 #define FL_FACTOR_SHIFT 10
 #define FL_FACTOR_ONE (1 << FL_FACTOR_SHIFT)
@@ -63,6 +73,17 @@ static struct {
     uint32_t cur_line;
     uint32_t cur_fl;
 
+    /* What was last written to it, if anything */
+    uint32_t sent_gain;
+    uint32_t sent_line;
+    uint32_t sent_fl;
+    uint8_t sent;
+
+    /* The current frame and the last call, see track_frame_start */
+    int64_t sof;
+    uint32_t frame_fl;
+    int64_t last_call;
+
     /* Gain and frame length to write on the next frame */
     uint32_t pending_gain;
     uint32_t pending_fl;
@@ -73,7 +94,21 @@ static struct {
     uint32_t frames;
 } st;
 
+/* A line count to write later, see write_line_later */
+static struct {
+    pthread_mutex_t lock;
+    pthread_cond_t cond;
+    int started;
+    int pending;
+    int64_t when;
+    int32_t fd;
+    uint32_t line;
+} later = {
+    .lock = PTHREAD_MUTEX_INITIALIZER,
+};
+
 static void full_size_start(void);
+static int keep_loaded(void);
 
 void sensor_exposure_reset(void)
 {
@@ -174,12 +209,207 @@ static int32_t frame_length(uint32_t *fl)
     return 0;
 }
 
+static int64_t now_ns(void)
+{
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000000000LL + ts.tv_nsec;
+}
+
+static int64_t lines_to_ns(int64_t lines)
+{
+    struct sensor_lib_out_info_t *info = &sensor_lib_ptr.out_info_array->out_info[st.res];
+
+    return lines * info->line_length_pclk * 1000000000LL / info->vt_pixel_clk;
+}
+
+/*
+ * The daemon calls shortly after the start of a frame, and once more some
+ * milliseconds later. So the call after the longer gap tells the start, late
+ * by a varying time; frames of the same length tell it better together.
+ */
+static void track_frame_start(void)
+{
+    int64_t now = now_ns(), period = lines_to_ns(st.frame_fl), sof, next;
+
+    if (!period || now - st.last_call > period / 2) {
+        sof = now - SOF_CALL_NS;
+        next = sof;
+        if (period)
+            next = st.sof + (sof - st.sof + period / 2) / period * period + SOF_DRIFT_NS;
+        st.sof = next < sof && sof - next < period / 4 ? next : sof;
+        /* The frame length counts from the next frame on */
+        st.frame_fl = st.sent_fl;
+    }
+    st.last_call = now;
+}
+
+static void write_line(int32_t fd, uint32_t line)
+{
+    struct msm_camera_i2c_reg_array regs[2];
+    struct msm_camera_i2c_reg_setting setting = {
+        .reg_setting = regs,
+        .addr_type = MSM_CAMERA_I2C_WORD_ADDR,
+        .data_type = MSM_CAMERA_I2C_BYTE_DATA,
+    };
+    struct sensorb_cfg_data cfg;
+
+    memset(regs, 0, sizeof(regs));
+    sensor_exposure_add_reg16(&setting, sensor_lib_ptr.exp_gain_info->coarse_int_time_addr,
+            line);
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.cfgtype = CFG_WRITE_I2C_ARRAY;
+    cfg.cfg.setting = &setting;
+    cfg.setting_size = sizeof(setting);
+    if (ioctl(fd, VIDIOC_MSM_SENSOR_CFG, &cfg) < 0)
+        ALOGE("%s: VIDIOC_MSM_SENSOR_CFG: %s", __func__, strerror(errno));
+}
+
+static void *line_thread(void *arg)
+{
+    struct timespec ts;
+    uint32_t line;
+    int32_t fd;
+
+    (void)arg;
+    pthread_mutex_lock(&later.lock);
+    for (;;) {
+        if (!later.pending) {
+            pthread_cond_wait(&later.cond, &later.lock);
+            continue;
+        }
+        if (now_ns() < later.when) {
+            ts.tv_sec = later.when / 1000000000LL;
+            ts.tv_nsec = later.when % 1000000000LL;
+            pthread_cond_timedwait(&later.cond, &later.lock, &ts);
+            continue;
+        }
+        later.pending = 0;
+        fd = later.fd;
+        line = later.line;
+        pthread_mutex_unlock(&later.lock);
+        write_line(fd, line);
+        pthread_mutex_lock(&later.lock);
+    }
+    return NULL;
+}
+
+/* Called with the lock held */
+static int line_thread_start(void)
+{
+    pthread_condattr_t attr;
+    pthread_t thread;
+
+    if (later.started)
+        return 0;
+    if (!keep_loaded())
+        return -1;
+    pthread_condattr_init(&attr);
+    pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
+    pthread_cond_init(&later.cond, &attr);
+    pthread_condattr_destroy(&attr);
+    if (pthread_create(&thread, NULL, line_thread, NULL)) {
+        ALOGE("%s: no thread to write line counts", __func__);
+        return -1;
+    }
+    pthread_detach(thread);
+    later.started = 1;
+    return 0;
+}
+
+/*
+ * A sensor that takes a new line count at once uses it for the next frame if
+ * that has not begun to expose, which short exposures do late, and for the
+ * one after it otherwise. The daemon counts on the latter, so hold the line
+ * count back until the next frame exposes with the one before.
+ */
+static void write_line_later(void)
+{
+    int64_t when = st.sof + lines_to_ns((int64_t)st.frame_fl - st.sent_line) + LINE_MARGIN_NS;
+
+    pthread_mutex_lock(&later.lock);
+    if (later.pending) {
+        later.pending = 0;
+        write_line(later.fd, later.line);
+    }
+    if (when > now_ns() && !line_thread_start()) {
+        later.pending = 1;
+        later.when = when;
+        later.fd = st.fd;
+        later.line = st.req_line;
+        pthread_cond_signal(&later.cond);
+    } else {
+        write_line(st.fd, st.req_line);
+    }
+    pthread_mutex_unlock(&later.lock);
+}
+
+static void cancel_later(void)
+{
+    pthread_mutex_lock(&later.lock);
+    later.pending = 0;
+    pthread_mutex_unlock(&later.lock);
+}
+
+/*
+ * A line count written in a register group makes the sensors keep the old
+ * gain for one more frame, and so for as long as the line count changes in
+ * every frame. The daemon calls twice a frame, and the gain and the line count
+ * go out on different calls, so leave out what the sensor already has instead
+ * of writing everything both times, and the group too when no gain is left.
+ */
+static void drop_unchanged(struct msm_camera_i2c_reg_setting *setting, uint32_t gain,
+        uint32_t fl)
+{
+    uint16_t fl_addr = sensor_lib_ptr.output_reg_addr->frame_length_lines;
+    uint16_t line_addr = sensor_lib_ptr.exp_gain_info->coarse_int_time_addr;
+    uint16_t begin = sensor_lib_ptr.groupon_settings->size;
+    uint16_t end = setting->size - sensor_lib_ptr.groupoff_settings->size;
+    int gain_changed = gain != st.sent_gain;
+    uint16_t addr, i, n = begin;
+    int changed;
+
+    for (i = begin; i < end; i++) {
+        addr = setting->reg_setting[i].reg_addr;
+        if (addr == fl_addr || addr == fl_addr + 1)
+            changed = fl != st.sent_fl;
+        else if (addr == line_addr || addr == line_addr + 1)
+            changed = st.req_line != st.sent_line && !sensor_line_count_at_once;
+        else
+            changed = gain_changed;
+        if (changed)
+            setting->reg_setting[n++] = setting->reg_setting[i];
+    }
+    if (!gain_changed) {
+        setting->reg_setting += begin;
+        setting->size = n - begin;
+        return;
+    }
+    while (i < setting->size)
+        setting->reg_setting[n++] = setting->reg_setting[i++];
+    setting->size = n;
+}
+
 static int32_t write_exposure(uint32_t gain, uint32_t fl)
 {
     struct msm_camera_i2c_reg_array regs[SENSOR_EXPOSURE_MAX_REGS];
     struct msm_camera_i2c_reg_setting setting;
     struct sensorb_cfg_data cfg;
+    uint32_t min_fl;
     int32_t rc;
+
+    /*
+     * The frame before has to be long enough for this line count to expose in,
+     * and to write it after that one began to expose
+     */
+    if (sensor_line_count_at_once) {
+        min_fl = st.req_line + sensor_lib_ptr.exp_gain_info->vert_offset;
+        if (st.sent && st.req_line != st.sent_line && st.sent_line < LINE_WINDOW)
+            min_fl += LINE_WINDOW - st.sent_line;
+        if (fl < min_fl)
+            fl = min_fl;
+    }
 
     memset(&setting, 0, sizeof(setting));
     memset(regs, 0, sizeof(regs));
@@ -190,6 +420,17 @@ static int32_t write_exposure(uint32_t gain, uint32_t fl)
         ALOGE("%s: no registers to write (%d)", __func__, rc);
         return 0;
     }
+    if (st.sent) {
+        if (sensor_line_count_at_once && st.req_line != st.sent_line) {
+            write_line_later();
+            st.sent_line = st.req_line;
+        }
+        drop_unchanged(&setting, gain, fl);
+        if (!setting.size)
+            return 1;
+    } else {
+        cancel_later();
+    }
 
     memset(&cfg, 0, sizeof(cfg));
     cfg.cfgtype = CFG_WRITE_I2C_ARRAY;
@@ -197,8 +438,13 @@ static int32_t write_exposure(uint32_t gain, uint32_t fl)
     cfg.setting_size = sizeof(setting);
     if (ioctl(st.fd, VIDIOC_MSM_SENSOR_CFG, &cfg) < 0) {
         ALOGE("%s: VIDIOC_MSM_SENSOR_CFG: %s", __func__, strerror(errno));
+        st.sent = 0;
         return -EIO;
     }
+    st.sent_gain = gain;
+    st.sent_line = st.req_line;
+    st.sent_fl = fl;
+    st.sent = 1;
     return 1;
 }
 
@@ -242,6 +488,8 @@ static int32_t apply_exposure(void)
     rc = frame_length(&fl);
     if (rc < 0)
         return rc;
+    if (st.sent)
+        track_frame_start();
 
     if (st.cur_gain == st.req_gain && st.cur_line == st.req_line &&
             st.cur_fl == fl && !st.pending)
@@ -289,6 +537,7 @@ static int32_t apply_initial_exposure(void)
         return rc;
 
     st.frames = 0;
+    st.sent = 0;
     apply_ois_mode(1);
 
     rc = write_exposure(st.req_gain, fl);
@@ -360,6 +609,7 @@ static int32_t set_resolution(uint32_t res)
         return -1;
     }
     st.res = res;
+    st.sent = 0;
     publish_output_size(res);
     publish_black_level();
     return 0;
@@ -453,26 +703,34 @@ static void *full_size_thread(void *arg)
 }
 
 /*
- * Started once the sensor is used. The daemon loads the library of every
- * sensor it probes and unloads those that do not match, so keep this one
- * loaded for the thread.
+ * The daemon loads the library of every sensor it probes and unloads those
+ * that do not match, so keep the one of the sensor in use loaded for its
+ * threads.
  */
+static int keep_loaded(void)
+{
+    Dl_info info;
+
+    if (dladdr((void *)keep_loaded, &info) && info.dli_fname &&
+            dlopen(info.dli_fname, RTLD_NOW | RTLD_NODELETE))
+        return 1;
+    ALOGE("%s: could not keep the library loaded", __func__);
+    return 0;
+}
+
+/* Started once the sensor is used */
 static void full_size_start(void)
 {
     static int started;
     pthread_t thread;
-    Dl_info info;
 
     if (started)
         return;
     started = 1;
     if (!full_size_needs_care())
         return;
-    if (!dladdr((void *)full_size_start, &info) || !info.dli_fname ||
-            !dlopen(info.dli_fname, RTLD_NOW | RTLD_NODELETE)) {
-        ALOGE("%s: could not keep the library loaded", __func__);
+    if (!keep_loaded())
         return;
-    }
     full_size_fps = sensor_lib_ptr.out_info_array->out_info[0].max_fps;
     follow_full_size();
     if (pthread_create(&thread, NULL, full_size_thread, NULL))

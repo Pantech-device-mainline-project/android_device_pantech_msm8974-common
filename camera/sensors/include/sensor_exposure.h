@@ -21,8 +21,9 @@
  * library: it hands over the sensor subdev fd, the resolution and a frame
  * length factor, asks for a gain and line count to be computed, and calls
  * the library on every start of frame to write them. common/sensor_exposure.c
- * does this the way the stock libmmcamera_imx179.so does: the line count
- * takes effect at once, the gain and the frame length one frame later.
+ * does this the way the stock libmmcamera_imx179.so does: the line count goes
+ * out at once, the gain and the frame length one frame later, as the line
+ * count takes a frame longer to show.
  *
  * A sensor provides the two functions below, sensor_black_per_gain and the
  * sensor_lib_t named sensor_lib_ptr. Each library is its own shared object,
@@ -47,6 +48,12 @@ extern sensor_exposure_table_t sensor_exposure_func_table;
  * 1x of gain, in 10 bit steps for R, Gr, Gb and B.
  */
 extern const float sensor_black_per_gain[4];
+
+/*
+ * Set for a sensor that takes a new line count as soon as it is written, not
+ * at the end of the frame
+ */
+extern const uint8_t sensor_line_count_at_once;
 
 /*
  * Turn real_gain into register values. Sets reg_gain to the analog gain,
