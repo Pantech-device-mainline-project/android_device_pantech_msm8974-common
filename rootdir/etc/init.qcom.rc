@@ -84,6 +84,9 @@ on boot
     # Real-time tasks start at 652.8 MHz, not at the highest frequency
     write /proc/sys/kernel/sched_util_clamp_min_rt_default 290
 
+    # Applications in the background only get what the others leave
+    write /dev/cpuctl/background/cpu.shares 52
+
     # The panel backlight, for the lights HAL and the system UI
     chown system system /sys/class/backlight/fd922800.dsi.0/brightness
     chmod 0664 /sys/class/backlight/fd922800.dsi.0/brightness
