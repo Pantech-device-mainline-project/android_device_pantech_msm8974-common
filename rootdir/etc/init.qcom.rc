@@ -216,3 +216,11 @@ service vendor.ims_voice_domain /vendor/bin/qmi_pcscf voice-domain 3 reattach
 # of the size chosen in the zram settings (in GiB, none for 0)
 on property:persist.sys.zram_enabled=1
     swapon_all /vendor/etc/zram/fstab.zram.${persist.sys.zram_size:-4}
+
+# The hardware watchdog restarts a phone that hangs. It counts twice as fast as
+# its clock says: the 30 seconds asked for are 15
+service watchdogd /system/bin/watchdogd 5 25
+    class core
+    priority -20
+    oneshot
+    seclabel u:r:watchdogd:s0

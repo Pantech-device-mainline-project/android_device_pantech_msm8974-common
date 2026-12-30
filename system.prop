@@ -11,6 +11,10 @@ debug.renderengine.backend=skiavkthreaded
 debug.sf.latch_unsignaled=1
 sys.use_fifo_ui=1
 
+# A task stuck in the kernel for two minutes: keep its log and restart
+ro.khungtask.enable=true
+ro.khungtask.timeout=120
+
 # RIL
 persist.radio.apm_sim_not_pwdn=1
 persist.radio.dont_use_dsd=true

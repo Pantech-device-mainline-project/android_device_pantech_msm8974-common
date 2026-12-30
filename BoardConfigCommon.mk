@@ -61,6 +61,8 @@ BOARD_KERNEL_CMDLINE += fw_devlink.sync_state=timeout
 # slows printk down and starts the console shell of init. pstore still keeps
 # the kernel log across a reset.
 BOARD_KERNEL_CMDLINE += console=null
+# A stalled CPU leaves its log in pstore and restarts the phone
+BOARD_KERNEL_CMDLINE += sysctl.kernel.panic_on_rcu_stall=1
 # No fbdev: nothing touches the command mode panel before the system does, so
 # it keeps the bootloader logo in its own frame memory up to the boot
 # animation, as on the stock kernels (no kernel log on it either)
