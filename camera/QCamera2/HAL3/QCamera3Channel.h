@@ -157,6 +157,7 @@ public:
 
 public:
     static int kMaxBuffers;
+    static int kMaxBuffersHighSpeed;
 protected:
     QCamera3GrallocMemory mMemory;
 private:

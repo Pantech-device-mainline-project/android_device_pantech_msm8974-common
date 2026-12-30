@@ -231,6 +231,7 @@ public:
 public:
     static int kMaxInFlight;
     static int kMaxInFlightHighFps;
+    static int kMaxInFlightHighSpeed;
 private:
     camera3_device_t   mCameraDevice;
     uint8_t            mCameraId;
@@ -322,6 +323,7 @@ private:
     pthread_cond_t mRequestCond;
     int mPendingRequest;
     int mMaxInFlight;
+    bool mHighSpeed;
     int32_t mCurrentRequestId;
     camera3_capture_result_t *mLoopBackResult;
     nsecs_t mLoopBackTimestamp;

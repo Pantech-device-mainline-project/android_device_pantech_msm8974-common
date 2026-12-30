@@ -230,6 +230,8 @@ int QCamera3HardwareInterface::kMaxInFlight = 5;
  * requests in flight then; the streams have room for them.
  */
 int QCamera3HardwareInterface::kMaxInFlightHighFps = 12;
+/* The same time takes twice as many at 120 fps, in a high speed session */
+int QCamera3HardwareInterface::kMaxInFlightHighSpeed = 24;
 
 /*===========================================================================
  * FUNCTION   : QCamera3HardwareInterface
@@ -290,6 +292,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId,
     pthread_cond_init(&mRequestCond, NULL);
     mPendingRequest = 0;
     mMaxInFlight = kMaxInFlight;
+    mHighSpeed = false;
     mCurrentRequestId = -1;
     pthread_mutex_init(&mMutex, NULL);
 
@@ -799,6 +802,9 @@ int QCamera3HardwareInterface::configureStreams(
         }
     }
 
+    mHighSpeed = streamList->operation_mode ==
+            CAMERA3_STREAM_CONFIGURATION_CONSTRAINED_HIGH_SPEED_MODE;
+
     /* Allocate channel objects for the requested streams */
     for (size_t i = 0; i < streamList->num_streams; i++) {
         camera3_stream_t *newStream = streamList->streams[i];
@@ -885,7 +891,9 @@ int QCamera3HardwareInterface::configureStreams(
                 switch (newStream->format) {
                 case HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED:
                 case HAL_PIXEL_FORMAT_YCbCr_420_888:
-                    newStream->max_buffers = QCamera3RegularChannel::kMaxBuffers;
+                    newStream->max_buffers = mHighSpeed ?
+                            QCamera3RegularChannel::kMaxBuffersHighSpeed :
+                            QCamera3RegularChannel::kMaxBuffers;
                     channel = new QCamera3RegularChannel(mCameraHandle->camera_handle,
                             mCameraHandle->ops, captureResultCb,
                             &gCamCapability[mCameraId]->padding_info,
@@ -1693,7 +1701,7 @@ void QCamera3HardwareInterface::setHfrMode(const CameraMetadata &meta)
     else if (fps_range.max_fps >= 60)
         hfr = CAM_HFR_MODE_60FPS;
     if (hfr != CAM_HFR_MODE_OFF)
-        mMaxInFlight = kMaxInFlightHighFps;
+        mMaxInFlight = mHighSpeed ? kMaxInFlightHighSpeed : kMaxInFlightHighFps;
     AddSetMetaEntryToBatch(mParameters, CAM_INTF_PARM_HFR, sizeof(hfr), &hfr);
     AddSetMetaEntryToBatch(mParameters, CAM_INTF_PARM_FPS_RANGE,
             sizeof(fps_range), &fps_range);
@@ -3815,6 +3823,40 @@ static void addRawSize(cam_capability_t *cap)
 }
 
 /*
+ * The daemon lists the modes above 60 fps with the size of the sensor output
+ * they have. Offer the video sizes that fit into it for high speed sessions,
+ * each with the fixed range to record and the variable one to preview.
+ * Returns the number of configurations, of 4 values each as HAL 3.2 has them.
+ */
+static size_t makeHighSpeedTable(const cam_capability_t *cap, int32_t *table)
+{
+    size_t count = 0;
+
+    for (uint8_t i = 0; i < cap->hfr_tbl_cnt; i++) {
+        const cam_hfr_info_t &hfr = cap->hfr_tbl[i];
+
+        /* The framework takes rates from 120 fps on */
+        if (hfr.mode != CAM_HFR_MODE_120FPS)
+            continue;
+        for (uint8_t j = 0; j < cap->video_sizes_tbl_cnt; j++) {
+            const cam_dimension_t &dim = cap->video_sizes_tbl[j];
+
+            if (dim.width > hfr.dim.width || dim.height > hfr.dim.height ||
+                    dim.height < 720)
+                continue;
+            for (int32_t min : { 30, 120 }) {
+                *table++ = dim.width;
+                *table++ = dim.height;
+                *table++ = min;
+                *table++ = 120;
+                count++;
+            }
+        }
+    }
+    return count;
+}
+
+/*
  * The sensor libraries make the full size mode of a sensor look slower while
  * a session has no full size stream, and the daemon lists the video sizes and
  * frame rates the modes allow when it is asked for the capabilities. Say
@@ -4509,7 +4551,13 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
                       &partial_result_count,
                        1);
 
-    uint8_t available_capabilities[MAX_AVAILABLE_CAPABILITIES];
+    int32_t high_speed[MAX_SIZES_CNT * CAM_HFR_MODE_MAX * 2 * 4];
+    size_t high_speed_count = makeHighSpeedTable(gCamCapability[cameraId], high_speed);
+    if (high_speed_count)
+        staticInfo.update(ANDROID_CONTROL_AVAILABLE_HIGH_SPEED_VIDEO_CONFIGURATIONS,
+                          high_speed, high_speed_count * 4);
+
+    uint8_t available_capabilities[MAX_AVAILABLE_CAPABILITIES + 1];
     uint8_t available_capabilities_count = 0;
     available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_BACKWARD_COMPATIBLE;
     available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR;
@@ -4518,6 +4566,10 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
     available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_BURST_CAPTURE;
     if (gCamCapability[cameraId]->supported_raw_dim_cnt)
         available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_RAW;
+    if (high_speed_count) {
+        available_capabilities[available_capabilities_count++] =
+            ANDROID_REQUEST_AVAILABLE_CAPABILITIES_CONSTRAINED_HIGH_SPEED_VIDEO;
+    }
     staticInfo.update(ANDROID_REQUEST_AVAILABLE_CAPABILITIES,
                       available_capabilities,
                       available_capabilities_count);
@@ -4761,10 +4813,13 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
        ANDROID_CONTROL_AWB_LOCK_AVAILABLE,
        ANDROID_STATISTICS_INFO_AVAILABLE_LENS_SHADING_MAP_MODES,
        ANDROID_SHADING_AVAILABLE_MODES,
-       ANDROID_INFO_SUPPORTED_HARDWARE_LEVEL };
+       ANDROID_INFO_SUPPORTED_HARDWARE_LEVEL,
+       /* Last, left out of the list without a high speed mode */
+       ANDROID_CONTROL_AVAILABLE_HIGH_SPEED_VIDEO_CONFIGURATIONS };
     staticInfo.update(ANDROID_REQUEST_AVAILABLE_CHARACTERISTICS_KEYS,
                       available_characteristics_keys,
-                      sizeof(available_characteristics_keys)/sizeof(int32_t));
+                      sizeof(available_characteristics_keys)/sizeof(int32_t) -
+                      (high_speed_count ? 0 : 1));
 
     /*available stall durations depend on the hw + sw and will be different for different devices */
     /*have to add for raw after implementation*/
