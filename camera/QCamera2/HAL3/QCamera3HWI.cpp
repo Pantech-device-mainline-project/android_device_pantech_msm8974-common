@@ -64,7 +64,6 @@ namespace qcamera {
 #define EMPTY_PIPELINE_DELAY 2
 /* The urgent 3A result and the full metadata of each request */
 #define PARTIAL_RESULT_COUNT 2
-#define CAM_MAX_SYNC_LATENCY 4
 #define TIMEOUT_NEVER -1
 
 /* Read by the sensor libraries, see sensors/common/sensor_exposure.c */
@@ -3801,6 +3800,21 @@ static void addVideoCapabilities(cam_capability_t *cap)
 }
 
 /*
+ * The daemon gives no RAW size for the front camera, though its sensor sends
+ * RAW like the other. Offer the full frame, at the rate of the largest
+ * picture.
+ */
+static void addRawSize(cam_capability_t *cap)
+{
+    if (cap->supported_raw_dim_cnt || !cap->picture_sizes_tbl_cnt)
+        return;
+    cap->raw_dim[0] = cap->pixel_array_size;
+    cap->raw_min_duration[0] = cap->picture_min_duration[0];
+    cap->raw16_stall_durations[0] = cap->jpeg_stall_durations[0];
+    cap->supported_raw_dim_cnt = 1;
+}
+
+/*
  * The sensor libraries make the full size mode of a sensor look slower while
  * a session has no full size stream, and the daemon lists the video sizes and
  * frame rates the modes allow when it is asked for the capabilities. Say
@@ -3881,6 +3895,7 @@ int QCamera3HardwareInterface::initCapabilities(int cameraId)
     memcpy(gCamCapability[cameraId], DATA_PTR(capabilityHeap,0),
                                         sizeof(cam_capability_t));
     addVideoCapabilities(gCamCapability[cameraId]);
+    addRawSize(gCamCapability[cameraId]);
     /* The daemon reports a flash for the front camera too, though no LED is
      * wired to its sensor, and then never finishes a precapture sequence
      * that asks for the flash */
@@ -4016,8 +4031,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
     int facingBack = gCamCapability[cameraId]->position == CAM_POSITION_BACK;
 
      /* android.info: hardware level */
-    uint8_t supportedHardwareLevel = (facingBack)? ANDROID_INFO_SUPPORTED_HARDWARE_LEVEL_FULL:
-      ANDROID_INFO_SUPPORTED_HARDWARE_LEVEL_LIMITED;
+    uint8_t supportedHardwareLevel = ANDROID_INFO_SUPPORTED_HARDWARE_LEVEL_FULL;
     staticInfo.update(ANDROID_INFO_SUPPORTED_HARDWARE_LEVEL,
         &supportedHardwareLevel, 1);
     /*HAL 3 only*/
@@ -4502,9 +4516,8 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
     available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_MANUAL_POST_PROCESSING;
     available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_READ_SENSOR_SETTINGS;
     available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_BURST_CAPTURE;
-    if (facingBack) {
+    if (gCamCapability[cameraId]->supported_raw_dim_cnt)
         available_capabilities[available_capabilities_count++] = ANDROID_REQUEST_AVAILABLE_CAPABILITIES_RAW;
-    }
     staticInfo.update(ANDROID_REQUEST_AVAILABLE_CAPABILITIES,
                       available_capabilities,
                       available_capabilities_count);
@@ -4518,7 +4531,7 @@ int QCamera3HardwareInterface::initStaticMetadata(int cameraId)
     staticInfo.update(ANDROID_SCALER_AVAILABLE_INPUT_OUTPUT_FORMATS_MAP,
                       io_format_map, 0);
 
-    int32_t max_latency = (facingBack)? ANDROID_SYNC_MAX_LATENCY_PER_FRAME_CONTROL:CAM_MAX_SYNC_LATENCY;
+    int32_t max_latency = ANDROID_SYNC_MAX_LATENCY_PER_FRAME_CONTROL;
     staticInfo.update(ANDROID_SYNC_MAX_LATENCY,
                       &max_latency,
                       1);

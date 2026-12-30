@@ -8,6 +8,7 @@
   "pixel_array": [1920, 1088],
   "black_level": 64,
   "active_array": [0, 0, 1920, 1088],
+  "num_HDR_frame_skip": 2,
   "max_pipeline_frame_delay": 0,
   "exposure_table_size": 16
 }

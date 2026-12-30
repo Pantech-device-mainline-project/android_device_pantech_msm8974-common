@@ -274,6 +274,10 @@ typedef struct {
     sensor_aec_data_t *aec_info;
     uint16_t snapshot_exp_wait_frames;
     uint16_t sensor_num_frame_skip;
+    /*
+     * The hammerhead daemon takes this as the frames an exposure needs to
+     * show in the output, and writes the exposure that much ahead
+     */
     uint16_t sensor_num_HDR_frame_skip;
     uint32_t sensor_max_pipeline_frame_delay;
     uint32_t exposure_table_size;
