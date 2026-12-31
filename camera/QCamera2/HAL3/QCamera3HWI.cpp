@@ -230,8 +230,8 @@ int QCamera3HardwareInterface::kMaxInFlight = 5;
  * requests in flight then; the streams have room for them.
  */
 int QCamera3HardwareInterface::kMaxInFlightHighFps = 12;
-/* The same time takes twice as many at 120 fps, in a high speed session */
-int QCamera3HardwareInterface::kMaxInFlightHighSpeed = 24;
+/* At 120 fps, in a high speed session, as many as the streams have room for */
+int QCamera3HardwareInterface::kMaxInFlightHighSpeed = 15;
 
 /*===========================================================================
  * FUNCTION   : QCamera3HardwareInterface

@@ -751,7 +751,11 @@ QCamera3Memory* QCamera3RegularChannel::getStreamBufs(uint32_t /*len*/)
 
 /* Room for the requests in flight at 60 fps and above, see kMaxInFlightHighFps */
 int QCamera3RegularChannel::kMaxBuffers = 14;
-int QCamera3RegularChannel::kMaxBuffersHighSpeed = 26;
+/*
+ * A stream has room for 32 different buffers in the kernel and the daemon, and
+ * a video encoder takes 17 of them.
+ */
+int QCamera3RegularChannel::kMaxBuffersHighSpeed = 15;
 
 QCamera3MetadataChannel::QCamera3MetadataChannel(uint32_t cam_handle,
                     mm_camera_ops_t *cam_ops,
