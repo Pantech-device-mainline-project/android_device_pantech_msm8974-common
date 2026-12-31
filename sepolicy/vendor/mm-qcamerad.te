@@ -5,3 +5,8 @@ allow mm-qcamerad camera_socket:sock_file create_file_perms;
 
 set_prop(mm-qcamerad, vendor_camera_sensor_prop)
 get_prop(mm-qcamerad, vendor_camera_hal_prop)
+# Read with every frame
+get_prop(mm-qcamerad, vendor_camera_prop)
+
+# The face album of its face detection, in /data: it does without
+dontaudit mm-qcamerad system_data_file:file { read write };
