@@ -261,6 +261,9 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId,
       mLensShadingMapMode(ANDROID_STATISTICS_LENS_SHADING_MAP_MODE_OFF),
       mAeModeOff(false),
       mControlModeOff(false),
+      mManualExposureTime(0),
+      mManualFrameDuration(0),
+      mManualSensitivity(0),
       mTonemapHeld(false),
       mAutoExposureResults(0),
       mPreviewSize(),
@@ -1014,6 +1017,8 @@ int QCamera3HardwareInterface::configureStreams(
     mCropRegionSet = false;
     mLensShadingMapMode = ANDROID_STATISTICS_LENS_SHADING_MAP_MODE_OFF;
     mAeModeOff = mControlModeOff = false;
+    mManualExposureTime = mManualFrameDuration = 0;
+    mManualSensitivity = 0;
     mTonemapHeld = false;
 
     //Get min frame duration for this streams configuration
@@ -5638,9 +5643,50 @@ int QCamera3HardwareInterface::setFrameParameters(
         rc = translateToHalMetadata(request, mParameters);
     } else {
        mRepeatingRequest = true;
+       // The daemon goes back to its own exposure after a few frames
+       if (mAeModeOff || mControlModeOff)
+           rc = setManualExposure(mParameters);
     }
 
     return rc;
+}
+
+/*===========================================================================
+ * FUNCTION   : setManualExposure
+ *
+ * DESCRIPTION: repeat the exposure of the last request with settings
+ *
+ * PARAMETERS :
+ *   @hal_metadata : parameters to add the exposure to
+ *
+ * RETURN     : success: NO_ERROR
+ *              failure: BAD_VALUE
+ *==========================================================================*/
+int QCamera3HardwareInterface::setManualExposure(metadata_buffer_t *hal_metadata)
+{
+    uint8_t aeMode = CAM_AE_MODE_OFF;
+    int rc = NO_ERROR;
+
+    if (mControlModeOff) {
+        uint8_t metaMode = ANDROID_CONTROL_MODE_OFF;
+        rc |= AddSetMetaEntryToBatch(hal_metadata, CAM_INTF_META_MODE,
+                sizeof(metaMode), &metaMode);
+    }
+    rc |= AddSetMetaEntryToBatch(hal_metadata, CAM_INTF_META_AEC_MODE,
+            sizeof(aeMode), &aeMode);
+    if (mManualExposureTime)
+        rc |= AddSetMetaEntryToBatch(hal_metadata,
+                CAM_INTF_META_SENSOR_EXPOSURE_TIME,
+                sizeof(mManualExposureTime), &mManualExposureTime);
+    if (mManualFrameDuration)
+        rc |= AddSetMetaEntryToBatch(hal_metadata,
+                CAM_INTF_META_SENSOR_FRAME_DURATION,
+                sizeof(mManualFrameDuration), &mManualFrameDuration);
+    if (mManualSensitivity)
+        rc |= AddSetMetaEntryToBatch(hal_metadata,
+                CAM_INTF_META_SENSOR_SENSITIVITY,
+                sizeof(mManualSensitivity), &mManualSensitivity);
+    return rc ? BAD_VALUE : NO_ERROR;
 }
 
 /*===========================================================================
@@ -6078,6 +6124,7 @@ int QCamera3HardwareInterface::translateToHalMetadata
         rc = AddSetMetaEntryToBatch(hal_metadata,
                 CAM_INTF_META_SENSOR_EXPOSURE_TIME,
                 sizeof(sensorExpTime), &sensorExpTime);
+        mManualExposureTime = sensorExpTime;
     }
 
     if (frame_settings.exists(ANDROID_SENSOR_FRAME_DURATION)) {
@@ -6091,6 +6138,7 @@ int QCamera3HardwareInterface::translateToHalMetadata
         rc = AddSetMetaEntryToBatch(hal_metadata,
                 CAM_INTF_META_SENSOR_FRAME_DURATION,
                 sizeof(sensorFrameDuration), &sensorFrameDuration);
+        mManualFrameDuration = sensorFrameDuration;
     }
 
     if (frame_settings.exists(ANDROID_SENSOR_SENSITIVITY)) {
@@ -6108,6 +6156,7 @@ int QCamera3HardwareInterface::translateToHalMetadata
         rc = AddSetMetaEntryToBatch(hal_metadata,
                 CAM_INTF_META_SENSOR_SENSITIVITY,
                 sizeof(sensorSensitivity), &sensorSensitivity);
+        mManualSensitivity = sensorSensitivity;
     }
 
     if (frame_settings.exists(ANDROID_SHADING_MODE)) {

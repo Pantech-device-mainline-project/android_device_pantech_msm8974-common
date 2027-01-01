@@ -160,6 +160,7 @@ public:
     int setFrameParameters(camera3_capture_request_t *request,
             cam_stream_ID_t streamID);
     int setReprocParameters(camera3_capture_request_t *request);
+    int setManualExposure(metadata_buffer_t *parm);
     int translateToHalMetadata(const camera3_capture_request_t *request,
             metadata_buffer_t *parm);
     camera_metadata_t* translateCbUrgentMetadataToResultMetadata (
@@ -259,6 +260,9 @@ private:
     uint8_t mLensShadingMapMode;
     bool mAeModeOff;
     bool mControlModeOff;
+    int64_t mManualExposureTime;
+    int64_t mManualFrameDuration;
+    int32_t mManualSensitivity;
     /* Report the tonemap curves of mLastResult during an HDR+ burst */
     bool mTonemapHeld;
     int mAutoExposureResults;
