@@ -14,6 +14,8 @@ prebuilt_etc {
 //  - SKT: initial attach on the ims APN (the modem cannot bring up the IMS PDN
 //    by itself after an attach on the internet APN)
 //  - LG U+: IMS on "ims", IPv6 only, like the stock terminals
+//  - the ones for the attach and for IMS are hidden, so that the settings show
+//    a single APN for each carrier
 genrule {
     name: "msm8974_apns_conf_gen",
     srcs: [":apns-conf"],
@@ -23,11 +25,13 @@ genrule {
         "-e '/mcc=\"450\" mnc=\"06\" carrier=\"LG uplus IMS\"/s/ apn=\"[^\"]*\"/ apn=\"ims\"/' " +
         "-e '/mcc=\"450\" mnc=\"06\" carrier=\"LG uplus IMS\"/s/ protocol=\"[^\"]*\"/ protocol=\"IPV6\"/' " +
         "-e '/mcc=\"450\" mnc=\"06\" carrier=\"LG uplus IMS\"/s/ roaming_protocol=\"[^\"]*\"/ roaming_protocol=\"IPV6\"/' " +
+        "-e '/mcc=\"450\" .* type=\"\\(ia\\|ims\\)\"/s/ type=/ user_visible=\"false\" type=/' " +
         "$(in) > $(out) && " +
         "grep -q 'mcc=\"450\" mnc=\"08\" carrier=\"KT IA\" apn=\"lte.ktfwing.com\"' $(out) && " +
         "grep -q 'mcc=\"450\" mnc=\"08\" carrier=\"KT IMS\" apn=\"ims.ktfwing.com\"' $(out) && " +
         "grep -q 'mcc=\"450\" mnc=\"05\" carrier=\"SKT IA\" apn=\"ims\"' $(out) && " +
-        "grep -q 'mcc=\"450\" mnc=\"06\" carrier=\"LG uplus IMS\" apn=\"ims\".* protocol=\"IPV6\" roaming_protocol=\"IPV6\"' $(out)",
+        "grep -q 'mcc=\"450\" mnc=\"06\" carrier=\"LG uplus IMS\" apn=\"ims\".* protocol=\"IPV6\" roaming_protocol=\"IPV6\"' $(out) && " +
+        "test $$(grep 'mcc=\"450\"' $(out) | grep -v user_visible | grep -c 'type=\"\\(ia\\|ims\\)\"') = 0",
 }
 
 prebuilt_etc {
