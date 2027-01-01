@@ -735,7 +735,8 @@ void QCamera3RegularChannel::streamCbRoutine(
 
     result.stream = mCamera3Stream;
     result.buffer = resultBuffer;
-    result.status = CAMERA3_BUFFER_STATUS_OK;
+    result.status = super_frame->bufs[0]->is_error ?
+            CAMERA3_BUFFER_STATUS_ERROR : CAMERA3_BUFFER_STATUS_OK;
     result.acquire_fence = -1;
     result.release_fence = -1;
 
@@ -982,6 +983,12 @@ void QCamera3RawChannel::convertToRaw16(mm_camera_buf_def_t *frame)
 
 /*************************************************************************************/
 
+/* Whether the kernel dropped the frame the buffer was for */
+static bool isErrorFrame(const mm_camera_super_buf_t *frame)
+{
+    return frame && frame->num_bufs && frame->bufs[0]->is_error;
+}
+
 /*===========================================================================
  * FUNCTION   : jpegEvtHandle
  *
@@ -1028,6 +1035,10 @@ void QCamera3PicChannel::jpegEvtHandle(jpeg_job_status_t status,
 
         if ((job == NULL) || (status == JPEG_JOB_STATUS_ERROR)) {
             ALOGE("%s: Error in jobId: (%d) with status: %d", __func__, jobId, status);
+            resultStatus = CAMERA3_BUFFER_STATUS_ERROR;
+        } else if (isErrorFrame(job->src_frame) ||
+                isErrorFrame(job->src_reproc_frame)) {
+            ALOGE("%s: No picture for jobId: (%d)", __func__, jobId);
             resultStatus = CAMERA3_BUFFER_STATUS_ERROR;
         }
 

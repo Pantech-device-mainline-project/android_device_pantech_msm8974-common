@@ -61,6 +61,7 @@
 *    @frame_len : length of the whole frame, to be filled during
 *               mem allocation
 *    @mem_info : user specific pointer to additional mem info
+*    @is_error : the kernel dropped the frame, the buffer has no picture
 **/
 typedef struct {
     uint32_t stream_id;
@@ -74,6 +75,7 @@ typedef struct {
     void *buffer;
     uint32_t frame_len;
     void *mem_info;
+    uint8_t is_error;
 } mm_camera_buf_def_t;
 
 /** mm_camera_super_buf_t: super buf structure for bundled

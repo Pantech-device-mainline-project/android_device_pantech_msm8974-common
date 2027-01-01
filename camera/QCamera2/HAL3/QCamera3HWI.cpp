@@ -1381,6 +1381,10 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
                 uint32_t streamID = channel->getStreamID(channel->getStreamTypeMask());
                 for (uint32_t k=0; k<cam_frame_drop.cam_stream_ID.num_streams; k++) {
                   if (streamID == cam_frame_drop.cam_stream_ID.streamID[k]) {
+                      // Reported when the buffer came
+                      if (j->buffer && j->buffer->status ==
+                              CAMERA3_BUFFER_STATUS_ERROR)
+                          continue;
                       // Send Error notify to frameworks with CAMERA3_MSG_ERROR_BUFFER
                       ALOGV("%s: Start of reporting error frame#=%d, streamID=%d",
                              __func__, i->frame_number, streamID);
@@ -1490,7 +1494,7 @@ void QCamera3HardwareInterface::handleMetadataWithLock(
                             m != mPendingFrameDropList.end(); m++) {
                         QCamera3Channel *channel = (QCamera3Channel *)j->buffer->stream->priv;
                         uint32_t streamID = channel->getStreamID(channel->getStreamTypeMask());
-                        if((m->stream_ID==streamID) && (m->frame_number==frame_number)) {
+                        if((m->stream_ID==streamID) && (m->frame_number==i->frame_number)) {
                             j->buffer->status=CAMERA3_BUFFER_STATUS_ERROR;
                             ALOGV("%s: Stream STATUS_ERROR frame_number=%d, streamID=%d",
                                   __func__, frame_number, streamID);
@@ -1557,6 +1561,25 @@ done_metadata:
 void QCamera3HardwareInterface::handleBufferWithLock(
     camera3_stream_buffer_t *buffer, uint32_t frame_number)
 {
+    if (buffer->status == CAMERA3_BUFFER_STATUS_ERROR) {
+        // The metadata may have reported the drop of the frame already
+        QCamera3Channel *channel = (QCamera3Channel *)buffer->stream->priv;
+        uint32_t streamID = channel->getStreamID(channel->getStreamTypeMask());
+        List<PendingFrameDropInfo>::iterator m = mPendingFrameDropList.begin();
+        while (m != mPendingFrameDropList.end() &&
+                (m->stream_ID != streamID || m->frame_number != frame_number))
+            m++;
+        if (m == mPendingFrameDropList.end()) {
+            camera3_notify_msg_t notify_msg;
+            memset(&notify_msg, 0, sizeof(camera3_notify_msg_t));
+            notify_msg.type = CAMERA3_MSG_ERROR;
+            notify_msg.message.error.frame_number = frame_number;
+            notify_msg.message.error.error_code = CAMERA3_MSG_ERROR_BUFFER;
+            notify_msg.message.error.error_stream = buffer->stream;
+            mCallbackOps->notify(mCallbackOps, &notify_msg);
+        }
+    }
+
     // If the frame number doesn't exist in the pending request list,
     // directly send the buffer to the frameworks, and update pending buffers map
     // Otherwise, book-keep the buffer.
