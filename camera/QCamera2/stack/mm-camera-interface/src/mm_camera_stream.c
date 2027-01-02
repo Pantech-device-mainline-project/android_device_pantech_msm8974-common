@@ -869,6 +869,9 @@ int32_t mm_stream_streamon(mm_stream_t *my_obj)
                    __func__, rc);
         /* remove fd from data poll thread in case of failure */
         mm_camera_poll_thread_del_poll_fd(&my_obj->ch_obj->poll_thread[0], my_obj->my_hdl, mm_camera_sync_call);
+        /* The modules of the daemon before the one that failed, and the queue
+         * of the kernel, have started: without this, no later session works */
+        ioctl(my_obj->fd, VIDIOC_STREAMOFF, &buf_type);
     }
     CDBG("%s :X rc = %d",__func__,rc);
     return rc;
