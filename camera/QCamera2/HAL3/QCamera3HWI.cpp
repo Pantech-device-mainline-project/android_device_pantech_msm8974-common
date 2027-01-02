@@ -234,6 +234,8 @@ int QCamera3HardwareInterface::kMaxInFlight = 5;
 int QCamera3HardwareInterface::kMaxInFlightHighFps = 12;
 /* At 120 fps, in a high speed session, as many as the streams have room for */
 int QCamera3HardwareInterface::kMaxInFlightHighSpeed = 15;
+/* Frames without a change after which the exposure counts as settled */
+const int QCamera3HardwareInterface::kExposureSettled = 16;
 
 /*===========================================================================
  * FUNCTION   : QCamera3HardwareInterface
@@ -298,6 +300,8 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId,
     mPendingRequest = 0;
     mMaxInFlight = kMaxInFlight;
     mHighSpeed = false;
+    mExposure = 0;
+    mExposureFrames = 0;
     mCurrentRequestId = -1;
     pthread_mutex_init(&mMutex, NULL);
 
@@ -809,6 +813,7 @@ int QCamera3HardwareInterface::configureStreams(
 
     mHighSpeed = streamList->operation_mode ==
             CAMERA3_STREAM_CONFIGURATION_CONSTRAINED_HIGH_SPEED_MODE;
+    mExposureFrames = 0;
 
     /* Allocate channel objects for the requested streams */
     for (size_t i = 0; i < streamList->num_streams; i++) {
@@ -2976,6 +2981,20 @@ QCamera3HardwareInterface::translateFromHalMetadata(
     camMetadata.update(ANDROID_COLOR_CORRECTION_ABERRATION_MODE,
                        &cac,
                        1);
+
+    /* How long the exposure has been the same, give or take 5 % */
+    if (camMetadata.exists(ANDROID_SENSOR_EXPOSURE_TIME) &&
+            camMetadata.exists(ANDROID_SENSOR_SENSITIVITY)) {
+        float exposure = (float)
+            camMetadata.find(ANDROID_SENSOR_EXPOSURE_TIME).data.i64[0] *
+            camMetadata.find(ANDROID_SENSOR_SENSITIVITY).data.i32[0];
+        if (fabsf(exposure - mExposure) > mExposure * 0.05f) {
+            mExposure = exposure;
+            mExposureFrames = 0;
+        } else if (mExposureFrames < kExposureSettled) {
+            mExposureFrames++;
+        }
+    }
 
     completeResult(camMetadata, lens_shading_map_mode, manual_exposure);
     mLastResult = camMetadata;
@@ -5972,8 +5991,11 @@ int QCamera3HardwareInterface::translateToHalMetadata
          * A high speed session has [30, max] for the preview alone, and the
          * framework then wants every frame on the screen. Nobody sees more
          * than 30 fps there, and each frame costs all the way through.
+         * The exposure is worked out once in four frames, so keep the full
+         * speed while it is still moving.
          */
-        if (mHighSpeed && !hasVideoBuffer(request))
+        if (mHighSpeed && !hasVideoBuffer(request) &&
+                mExposureFrames >= kExposureSettled)
             fps_range.max_fps = fps_range.min_fps;
         int64_t cppDuration = getCppFrameDuration(request);
         if (cppDuration > 0) {
