@@ -36,9 +36,9 @@
 #define SENSOR_OUTPUT_PROP "vendor.camera.sensor.output"
 #define SENSOR_BLACK_PROP "vendor.camera.sensor.black"
 
-/* Set by the HAL, see apply_ois_mode and follow_full_size */
+/* Set by the HAL, see apply_ois_mode and follow_size */
 #define HAL_VIDEO_PROP "vendor.camera.hal.video"
-#define HAL_FULL_SIZE_PROP "vendor.camera.hal.full_size"
+#define HAL_SIZE_PROP "vendor.camera.hal.size"
 
 /* The highest pixel clock one VFE of the MSM8974PRO-AA takes */
 #define VFE_MAX_PIXEL_CLK 320000000
@@ -107,7 +107,7 @@ static struct {
     .lock = PTHREAD_MUTEX_INITIALIZER,
 };
 
-static void full_size_start(void);
+static void follow_size_start(void);
 static int keep_loaded(void);
 
 void sensor_exposure_reset(void)
@@ -630,7 +630,7 @@ static int32_t set_subdev_fd(int32_t fd)
         return -1;
     }
     st.fd = fd;
-    full_size_start();
+    follow_size_start();
     return 0;
 }
 
@@ -649,23 +649,28 @@ static int32_t get_gains(uint32_t *gains)
  * The hammerhead sensor module takes the first resolution that fits a
  * stream, and the first one of all for a full size snapshot, so the
  * generator puts the full size mode that runs fastest first. When it needs
- * both VFEs, it would then also be taken for preview and video that a binned
+ * both VFEs, it would then also be taken for preview and video that a smaller
  * mode serves at the same rate on one VFE, at a lower rate in the end, as the
  * CPP cannot keep up with full size frames for them. The HAL says in a
- * property whether a session has a full size stream; while it has none, make
- * the first mode look slower than the others, so that the module passes it
- * over, until the next session.
+ * property what size holds the streams of a session; while another mode does,
+ * make those before it look slower, so that the module passes them over, until
+ * the next session.
  */
-#define FULL_SIZE_STANDBY_FPS 15.0f
+#define STANDBY_FPS 15.0f
+/* The daemon asks for 30 fps unless an application wants another rate */
+#define PREVIEW_FPS 29.5f
+/* 2104x1560 counts as 4:3 */
+#define SAME_ASPECT 0.98f
 
-static float full_size_fps;
+#define MAX_MODES 16
+static float mode_fps[MAX_MODES];
 
-static int full_size_needs_care(void)
+static int needs_care(void)
 {
     struct sensor_lib_out_info_array *out = sensor_lib_ptr.out_info_array;
     uint16_t i;
 
-    if (!out || out->size < 2)
+    if (!out || out->size < 2 || out->size > MAX_MODES)
         return 0;
     for (i = 1; i < out->size; i++) {
         if (out->out_info[i].x_output > out->out_info[0].x_output ||
@@ -681,23 +686,49 @@ static int full_size_needs_care(void)
     return 0;
 }
 
-static void follow_full_size(void)
+/* The mode for one VFE that holds the frame, with no less at the edges, or 0 */
+static uint16_t find_smaller_mode(float width, float height)
 {
-    char value[PROP_VALUE_MAX] = "";
-    struct sensor_lib_out_info_t *first = &sensor_lib_ptr.out_info_array->out_info[0];
+    struct sensor_lib_out_info_array *out = sensor_lib_ptr.out_info_array;
+    uint16_t i, best = 0;
 
-    __system_property_get(HAL_FULL_SIZE_PROP, value);
-    /* Until the HAL says otherwise, as when the daemon reads the modes */
-    first->max_fps = value[0] == '0' ? FULL_SIZE_STANDBY_FPS : full_size_fps;
+    for (i = 1; i < out->size; i++) {
+        struct sensor_lib_out_info_t *info = &out->out_info[i];
+        float scale = (float)info->x_output / width;
+
+        if (info->op_pixel_clk > VFE_MAX_PIXEL_CLK || mode_fps[i] < PREVIEW_FPS ||
+                scale < 1.0f || info->y_output < height * scale * SAME_ASPECT)
+            continue;
+        if (!best || mode_fps[i] < mode_fps[best] || (mode_fps[i] == mode_fps[best] &&
+                info->x_output < out->out_info[best].x_output))
+            best = i;
+    }
+    return best;
 }
 
-static void *full_size_thread(void *arg)
+static void follow_size(void)
+{
+    struct sensor_lib_out_info_array *out = sensor_lib_ptr.out_info_array;
+    char value[PROP_VALUE_MAX] = "";
+    uint16_t i, best = 0;
+    int width, height;
+
+    __system_property_get(HAL_SIZE_PROP, value);
+    /* Until the HAL says otherwise, as when the daemon reads the modes */
+    if (sscanf(value, "%dx%d", &width, &height) == 2 && width > 0)
+        best = find_smaller_mode(width, height);
+    for (i = 0; i < out->size; i++)
+        out->out_info[i].max_fps = i < best && mode_fps[i] > STANDBY_FPS ?
+                STANDBY_FPS : mode_fps[i];
+}
+
+static void *follow_size_thread(void *arg)
 {
     uint32_t serial = 0;
 
     (void)arg;
     for (;;) {
-        follow_full_size();
+        follow_size();
         /* Any property change; the first wait returns at once */
         __system_property_wait(NULL, serial, &serial, NULL);
     }
@@ -721,22 +752,24 @@ static int keep_loaded(void)
 }
 
 /* Started once the sensor is used */
-static void full_size_start(void)
+static void follow_size_start(void)
 {
     static int started;
     pthread_t thread;
+    uint16_t i;
 
     if (started)
         return;
     started = 1;
-    if (!full_size_needs_care())
+    if (!needs_care())
         return;
     if (!keep_loaded())
         return;
-    full_size_fps = sensor_lib_ptr.out_info_array->out_info[0].max_fps;
-    follow_full_size();
-    if (pthread_create(&thread, NULL, full_size_thread, NULL))
-        ALOGE("%s: no thread to follow %s", __func__, HAL_FULL_SIZE_PROP);
+    for (i = 0; i < sensor_lib_ptr.out_info_array->size; i++)
+        mode_fps[i] = sensor_lib_ptr.out_info_array->out_info[i].max_fps;
+    follow_size();
+    if (pthread_create(&thread, NULL, follow_size_thread, NULL))
+        ALOGE("%s: no thread to follow %s", __func__, HAL_SIZE_PROP);
     else
         pthread_detach(thread);
 }

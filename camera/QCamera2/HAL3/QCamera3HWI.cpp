@@ -68,7 +68,7 @@ namespace qcamera {
 
 /* Read by the sensor libraries, see sensors/common/sensor_exposure.c */
 #define HAL_VIDEO_PROP "vendor.camera.hal.video"
-#define HAL_FULL_SIZE_PROP "vendor.camera.hal.full_size"
+#define HAL_SIZE_PROP "vendor.camera.hal.size"
 /* What the CPP gets through at 400 MHz, with some room: 395 were measured */
 #define CPP_PIXELS_PER_SEC 370000000LL
 
@@ -987,31 +987,32 @@ int QCamera3HardwareInterface::configureStreams(
 
     /*
      * Tell the sensor libraries what the daemon does not: whether there is
-     * a video stream, for the movie mode of the OIS, and whether a stream
-     * is larger than a binned mode, which the full size mode then serves.
+     * a video stream, for the movie mode of the OIS, and the size of a frame
+     * that holds all streams, for the choice of the sensor mode.
      */
-    bool video = false, full_size = false, jpeg = false;
+    bool video = false, jpeg = false;
     double source_width = 0, source_aspect = 0;
+    double frame_width = 0, frame_aspect = 0;
     for (uint32_t i = 0; i < stream_config_info.num_streams; i++) {
+        const cam_dimension_t &dim = stream_config_info.stream_sizes[i];
+
         if (stream_config_info.type[i] == CAM_STREAM_TYPE_VIDEO)
             video = true;
+        frame_width = fmax(frame_width, dim.width);
+        frame_aspect = fmax(frame_aspect, (double)dim.height / dim.width);
         if (stream_config_info.type[i] == CAM_STREAM_TYPE_NON_ZSL_SNAPSHOT)
             jpeg = true;
         else if (stream_config_info.type[i] != CAM_STREAM_TYPE_RAW) {
-            const cam_dimension_t &dim = stream_config_info.stream_sizes[i];
-
             source_width = fmax(source_width, dim.width);
             source_aspect = fmax(source_aspect, (double)dim.height / dim.width);
         }
-        if (stream_config_info.stream_sizes[i].width >
-                gCamCapability[mCameraId]->active_array_size.width / 2 ||
-                stream_config_info.stream_sizes[i].height >
-                gCamCapability[mCameraId]->active_array_size.height / 2)
-            full_size = true;
     }
     mCppSourcePixels = jpeg ? source_width * source_width * source_aspect : 0;
     property_set(HAL_VIDEO_PROP, video ? "1" : "0");
-    property_set(HAL_FULL_SIZE_PROP, full_size ? "1" : "0");
+    char size[PROPERTY_VALUE_MAX];
+    snprintf(size, sizeof(size), "%dx%d", (int)frame_width,
+            (int)(frame_width * frame_aspect));
+    property_set(HAL_SIZE_PROP, size);
 
     mCameraHandle->ops->set_parms(mCameraHandle->camera_handle, mParameters);
 
@@ -3956,9 +3957,9 @@ static void clearSessionProps()
 {
     char value[PROPERTY_VALUE_MAX];
 
-    property_get(HAL_FULL_SIZE_PROP, value, "");
+    property_get(HAL_SIZE_PROP, value, "");
     property_set(HAL_VIDEO_PROP, "");
-    property_set(HAL_FULL_SIZE_PROP, "");
+    property_set(HAL_SIZE_PROP, "");
     if (value[0])
         usleep(20000);
 }
