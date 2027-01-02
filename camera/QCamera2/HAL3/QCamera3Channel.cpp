@@ -1098,11 +1098,13 @@ QCamera3PicChannel::QCamera3PicChannel(uint32_t cam_handle,
                     channel_cb_routine cb_routine,
                     cam_padding_info_t *paddingInfo,
                     void *userData,
-                    camera3_stream_t *stream) :
+                    camera3_stream_t *stream,
+                    cam_stream_type_t yuvType) :
                         QCamera3Channel(cam_handle, cam_ops, cb_routine,
                         paddingInfo, userData),
                         m_postprocessor(this),
                         mCamera3Stream(stream),
+                        mYuvType(yuvType),
                         mNumBufs(0),
                         mCurrentBufIndex(-1),
                         mYuvMemory(NULL),
@@ -1183,7 +1185,7 @@ int32_t QCamera3PicChannel::initialize()
         return rc;
     }
 
-    streamType = CAM_STREAM_TYPE_NON_ZSL_SNAPSHOT;
+    streamType = mYuvType;
     streamFormat = CAM_FORMAT_YUV_420_NV21;
     streamDim.width = mYuvWidth;
     streamDim.height = mYuvHeight;

@@ -825,6 +825,23 @@ int QCamera3HardwareInterface::configureStreams(
     mExposureFrames = 0;
     setRecording(false);
 
+    /*
+     * A snapshot stream takes one of the two ISP outputs for itself. The CPP
+     * then has to make the preview and the video from the other one, and it is
+     * too slow for two 4K frames. Have it make the snapshot with the video.
+     */
+    bool jpegWithVideo = false;
+    for (size_t i = 0; jpegStream && i < streamList->num_streams; i++) {
+        const camera3_stream_t *stream = streamList->streams[i];
+
+        if (stream->format == HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED &&
+                (stream->usage & GRALLOC_USAGE_HW_VIDEO_ENCODER) &&
+                stream->width > 1920 &&
+                jpegStream->width <= stream->width &&
+                jpegStream->height <= stream->height)
+            jpegWithVideo = true;
+    }
+
     /* Allocate channel objects for the requested streams */
     for (size_t i = 0; i < streamList->num_streams; i++) {
         camera3_stream_t *newStream = streamList->streams[i];
@@ -865,7 +882,8 @@ int QCamera3HardwareInterface::configureStreams(
 #endif
               break;
            case HAL_PIXEL_FORMAT_BLOB:
-              stream_config_info.type[i] = CAM_STREAM_TYPE_NON_ZSL_SNAPSHOT;
+              stream_config_info.type[i] = jpegWithVideo ?
+                      CAM_STREAM_TYPE_VIDEO : CAM_STREAM_TYPE_NON_ZSL_SNAPSHOT;
               break;
            case HAL_PIXEL_FORMAT_RAW_OPAQUE:
            case HAL_PIXEL_FORMAT_RAW10:
@@ -947,7 +965,8 @@ int QCamera3HardwareInterface::configureStreams(
                     newStream->max_buffers = QCamera3PicChannel::kMaxBuffers;
                     mPictureChannel = new QCamera3PicChannel(mCameraHandle->camera_handle,
                             mCameraHandle->ops, captureResultCb,
-                            &gCamCapability[mCameraId]->padding_info, this, newStream);
+                            &gCamCapability[mCameraId]->padding_info, this, newStream,
+                            (cam_stream_type_t) stream_config_info.type[i]);
                     if (mPictureChannel == NULL) {
                         ALOGE("%s: allocation of channel failed", __func__);
                         pthread_mutex_unlock(&mMutex);

@@ -264,7 +264,8 @@ public:
             channel_cb_routine cb_routine,
             cam_padding_info_t *paddingInfo,
             void *userData,
-            camera3_stream_t *stream);
+            camera3_stream_t *stream,
+            cam_stream_type_t yuvType);
     ~QCamera3PicChannel();
 
     virtual int32_t initialize();
@@ -302,6 +303,7 @@ public:
     QCamera3PostProcessor m_postprocessor; // post processor
 private:
     camera3_stream_t *mCamera3Stream;
+    cam_stream_type_t mYuvType;
     uint32_t mNumBufs;
     int32_t mCurrentBufIndex;
     bool m_bWNROn;
