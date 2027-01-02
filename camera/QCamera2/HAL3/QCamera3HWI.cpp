@@ -69,6 +69,8 @@ namespace qcamera {
 /* Read by the sensor libraries, see sensors/common/sensor_exposure.c */
 #define HAL_VIDEO_PROP "vendor.camera.hal.video"
 #define HAL_FULL_SIZE_PROP "vendor.camera.hal.full_size"
+/* What the CPP gets through at 400 MHz, with some room: 395 were measured */
+#define CPP_PIXELS_PER_SEC 370000000LL
 
 static void clearSessionProps();
 
@@ -277,6 +279,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId,
       mMinProcessedFrameDuration(0),
       mMinJpegFrameDuration(0),
       mMinRawFrameDuration(0),
+      mCppSourcePixels(0),
       m_pPowerModule(NULL),
       mHdrHint(false),
       mMetaFrameCount(0),
@@ -990,16 +993,26 @@ int QCamera3HardwareInterface::configureStreams(
      * a video stream, for the movie mode of the OIS, and whether a stream
      * is larger than a binned mode, which the full size mode then serves.
      */
-    bool video = false, full_size = false;
+    bool video = false, full_size = false, jpeg = false;
+    double source_width = 0, source_aspect = 0;
     for (uint32_t i = 0; i < stream_config_info.num_streams; i++) {
         if (stream_config_info.type[i] == CAM_STREAM_TYPE_VIDEO)
             video = true;
+        if (stream_config_info.type[i] == CAM_STREAM_TYPE_NON_ZSL_SNAPSHOT)
+            jpeg = true;
+        else if (stream_config_info.type[i] != CAM_STREAM_TYPE_RAW) {
+            const cam_dimension_t &dim = stream_config_info.stream_sizes[i];
+
+            source_width = fmax(source_width, dim.width);
+            source_aspect = fmax(source_aspect, (double)dim.height / dim.width);
+        }
         if (stream_config_info.stream_sizes[i].width >
                 gCamCapability[mCameraId]->active_array_size.width / 2 ||
                 stream_config_info.stream_sizes[i].height >
                 gCamCapability[mCameraId]->active_array_size.height / 2)
             full_size = true;
     }
+    mCppSourcePixels = jpeg ? source_width * source_width * source_aspect : 0;
     property_set(HAL_VIDEO_PROP, video ? "1" : "0");
     property_set(HAL_FULL_SIZE_PROP, full_size ? "1" : "0");
 
@@ -1228,10 +1241,32 @@ int64_t QCamera3HardwareInterface::getMinFrameDuration(const camera3_capture_req
             hasRawStream = true;
     }
 
-    if (!hasJpegStream)
-        return MAX(mMinRawFrameDuration, mMinProcessedFrameDuration);
-    else
-        return MAX(MAX(mMinRawFrameDuration, mMinProcessedFrameDuration), mMinJpegFrameDuration);
+    int64_t duration = MAX(MAX(mMinRawFrameDuration, mMinProcessedFrameDuration),
+            getCppFrameDuration(request));
+    return hasJpegStream ? MAX(duration, mMinJpegFrameDuration) : duration;
+}
+
+/*
+ * The time the CPP needs for the streams of a request. It falls behind when
+ * frames come faster, and the ISP drops some. Pictures are left out: they are
+ * taken one at a time, and the buffers make up for that.
+ *
+ * The JPEG stream of a session keeps one of the two ISP outputs, so the CPP
+ * makes all others from one frame, as wide as the widest and as tall as the
+ * tallest aspect ratio needs.
+ */
+int64_t QCamera3HardwareInterface::getCppFrameDuration(
+        const camera3_capture_request_t *request)
+{
+    int64_t pixels = 0;
+
+    for (uint32_t i = 0; i < request->num_output_buffers; i++) {
+        const camera3_stream_t *stream = request->output_buffers[i].stream;
+
+        if (stream->format != HAL_PIXEL_FORMAT_BLOB && !isRawFormat(stream->format))
+            pixels += MAX((int64_t)stream->width * stream->height, mCppSourcePixels);
+    }
+    return pixels * NSEC_PER_SEC / CPP_PIXELS_PER_SEC;
 }
 
 /*===========================================================================
@@ -5926,6 +5961,11 @@ int QCamera3HardwareInterface::translateToHalMetadata
             frame_settings.find(ANDROID_CONTROL_AE_TARGET_FPS_RANGE).data.i32[0];
         fps_range.max_fps =
             frame_settings.find(ANDROID_CONTROL_AE_TARGET_FPS_RANGE).data.i32[1];
+        int64_t cppDuration = getCppFrameDuration(request);
+        if (cppDuration > 0) {
+            fps_range.max_fps = fmin(fps_range.max_fps, 1e9 / cppDuration);
+            fps_range.min_fps = fmin(fps_range.min_fps, fps_range.max_fps);
+        }
         rc = AddSetMetaEntryToBatch(hal_metadata, CAM_INTF_PARM_FPS_RANGE,
                 sizeof(fps_range), &fps_range);
     }

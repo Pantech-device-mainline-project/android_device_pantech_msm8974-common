@@ -207,6 +207,7 @@ private:
     int validateStreamDimensions(camera3_stream_configuration_t *streamList);
     void deriveMinFrameDuration();
     int64_t getMinFrameDuration(const camera3_capture_request_t *request);
+    int64_t getCppFrameDuration(const camera3_capture_request_t *request);
 
     void handleMetadataWithLock(mm_camera_super_buf_t *metadata_buf);
     void handleBufferWithLock(camera3_stream_buffer_t *buffer,
@@ -343,6 +344,7 @@ private:
     int64_t mMinProcessedFrameDuration;
     int64_t mMinJpegFrameDuration;
     int64_t mMinRawFrameDuration;
+    int64_t mCppSourcePixels;
 
     power_module_t *m_pPowerModule;   // power module
 
