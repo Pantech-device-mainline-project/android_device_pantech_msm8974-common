@@ -5806,6 +5806,15 @@ int QCamera3HardwareInterface::setReprocParameters(
     return rc;
 }
 
+/* Whether a video encoder gets the frame of the request */
+static bool hasVideoBuffer(const camera3_capture_request_t *request)
+{
+    for (uint32_t i = 0; i < request->num_output_buffers; i++)
+        if (request->output_buffers[i].stream->usage & GRALLOC_USAGE_HW_VIDEO_ENCODER)
+            return true;
+    return false;
+}
+
 /*===========================================================================
  * FUNCTION   : translateToHalMetadata
  *
@@ -5959,6 +5968,13 @@ int QCamera3HardwareInterface::translateToHalMetadata
             frame_settings.find(ANDROID_CONTROL_AE_TARGET_FPS_RANGE).data.i32[0];
         fps_range.max_fps =
             frame_settings.find(ANDROID_CONTROL_AE_TARGET_FPS_RANGE).data.i32[1];
+        /*
+         * A high speed session has [30, max] for the preview alone, and the
+         * framework then wants every frame on the screen. Nobody sees more
+         * than 30 fps there, and each frame costs all the way through.
+         */
+        if (mHighSpeed && !hasVideoBuffer(request))
+            fps_range.max_fps = fps_range.min_fps;
         int64_t cppDuration = getCppFrameDuration(request);
         if (cppDuration > 0) {
             fps_range.max_fps = fmin(fps_range.max_fps, 1e9 / cppDuration);
