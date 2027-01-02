@@ -503,6 +503,8 @@ static int32_t apply_exposure(void)
         gain = st.cur_gain;
         next_fl = st.cur_fl;
     }
+    if (sensor_gain_with_line_count)
+        gain = st.req_gain;
 
     rc = write_exposure(gain, next_fl);
 

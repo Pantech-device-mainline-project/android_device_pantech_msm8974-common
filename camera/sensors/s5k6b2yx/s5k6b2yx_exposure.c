@@ -29,6 +29,7 @@
 const float sensor_black_per_gain[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 const uint8_t sensor_line_count_at_once = 1;
+const uint8_t sensor_gain_with_line_count = 0;
 
 int32_t sensor_calculate_exposure(float real_gain, uint16_t line_count,
         sensor_exposure_info_t *exp_info)

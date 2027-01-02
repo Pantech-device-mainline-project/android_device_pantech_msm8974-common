@@ -56,6 +56,12 @@ extern const float sensor_black_per_gain[4];
 extern const uint8_t sensor_line_count_at_once;
 
 /*
+ * Whether a new gain takes as many frames as a new line count to show, so that
+ * both are written together, and not one frame less
+ */
+extern const uint8_t sensor_gain_with_line_count;
+
+/*
  * Turn real_gain into register values. Sets reg_gain to the analog gain,
  * digital_gain_reg to the sensor digital gain, line_count, and digital_gain
  * to the part of real_gain left for the ISP.

@@ -34,6 +34,7 @@
 const float sensor_black_per_gain[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 const uint8_t sensor_line_count_at_once = 0;
+const uint8_t sensor_gain_with_line_count = 0;
 
 static float register_to_real_gain(uint16_t analog, uint16_t digital)
 {
