@@ -76,6 +76,23 @@ function blob_fixup() {
             fi
             printf '\xcd\xcc\x4c\x3f' | dd of="${2}" bs=1 \
                 seek=$((0x1000 + 20156)) count=4 conv=notrunc 2>/dev/null
+            # The modes of the IMX135 that the Pantech library does not have:
+            # exposures up to the length of their frames
+            case "${1}" in
+                *_imx135_hfr_60.so)
+                    set -- "${1}" "${2}" 1220 5120
+                    ;;
+                *_imx135_hfr_120.so)
+                    set -- "${1}" "${2}" 778 10240
+                    ;;
+                *_imx135_video_uhd.so)
+                    set -- "${1}" "${2}" 2338 2560
+                    ;;
+            esac
+            if [ $# = 4 ]; then
+                python3 "$MY_DIR"/camera/sensors/tools/chromatix_exposure.py \
+                    "${2}" "${3}" "${4}"
+            fi
             ;;
         vendor/lib/libmmjpeg.so)
             # Text relocations: the linker writes the code and protects it

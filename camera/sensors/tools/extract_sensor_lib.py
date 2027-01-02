@@ -367,6 +367,24 @@ class Gen:
             m['max_fps'] = round(m['vt'] / (m['llp'] * m['fll']), 2)
             info[i] = m
 
+        # Resolutions with registers of their own, set on top of those of the
+        # Pantech mode they are made "from", with its line length: "size",
+        # "frame_length_lines", "vt_pixel_clk", "op_pixel_clk", "max_fps",
+        # "regs" and, as above, "<field>_from", or the name of its "chromatix"
+        # or "video_chromatix".
+        self.added = set()
+        for k, d in enumerate(extra.get('added_resolutions', [])):
+            i = 2000 + k
+            self.cropped[i] = d
+            self.added.add(i)
+            m = dict(info[d['from']])
+            m.update(x=d['size'][0], y=d['size'][1], fll=d['frame_length_lines'],
+                     vt=d['vt_pixel_clk'], op=d['op_pixel_clk'], pantech_vt=None,
+                     max_fps=d['max_fps'])
+            if fps_off(m['vt'], m['llp'], m['fll'], m['max_fps']):
+                raise ValueError('%dx%d does not run at %s fps' % (m['x'], m['y'], m['max_fps']))
+            info[i] = m
+
         def line_time(i):
             return info[i]['llp'] / info[i]['vt']
 
@@ -390,7 +408,9 @@ class Gen:
         # After it come the ones one VFE takes, then the ones above the pixel
         # clock of one VFE, for the sizes and rates the first one does not
         # have. A mode of the same size as a faster one that needs both VFEs
-        # goes last, as a fallback.
+        # goes last, as a fallback. At up to 30 fps the module also gives up at
+        # the first one that is too small, so an added one that is larger than
+        # the others comes before them.
         def op_clk(i):
             clk = info[i]['op'] or info[i]['vt']
             return clk // 2 if i in halved else clk
@@ -408,6 +428,14 @@ class Gen:
         order = [i for i in single if i not in slow] + dual + slow
         full = max(order, key=lambda i: (size(i)[0] * size(i)[1], max_fps(i)))
         order = [full] + [i for i in order if i != full]
+
+        def area(i):
+            return size(i)[0] * size(i)[1]
+        large = [i for i in order[1:] if i in self.added and i not in slow and
+                 any(area(i) > area(j) for j in order[1:order.index(i)])]
+        large = [i for i in large if all(area(i) > area(j) for j in single
+                                         if j not in slow + large)]
+        order = [full] + large + [i for i in order[1:] if i not in large]
 
         so = e.ptr(b + PT['sensor_output'])
         self.emit('static sensor_output_t %s_sensor_output = {' % n)
@@ -515,6 +543,9 @@ class Gen:
             'init_settings_array', adjust={0: write_regs(extra.get('init_regs', {}))})
         adjust = {i: halve_output_clock for i in halved}
         for i, d in self.cropped.items():
+            if i in self.added:
+                adjust[i] = write_regs(d['regs'])
+                continue
             adjust[i] = crop_resolution(info[i], info[d['from']], self.res_regs(d['clock_from']),
                                         extra['pixel_array'], adjust.get(i))
         lib['res_settings_array'] = self.reg_settings_array('res_settings_array', order, adjust)
@@ -540,7 +571,9 @@ class Gen:
             binning, mn, mx = m['binning'], m['min_fps'], m['max_fps']
             self.out_info.append((x, y))
             self.emit('    {')
-            if i in self.cropped:
+            if i in self.added:
+                self.emit('        /* %dx%d, not in the Pantech library */' % (x, y))
+            elif i in self.cropped:
                 d = self.cropped[i]
                 self.emit('        /* %dx%d, Pantech mode %d cropped, at the clock of %dx%d */' % (
                     x, y, m['mode'], info[d['clock_from']]['x'], info[d['clock_from']]['y']))
@@ -654,6 +687,11 @@ class Gen:
                     missing.append(name)
                     name = extra['chromatix_replace'][name]
                 names.append('"%s"' % name if name else 'NULL')
+            chromatix = self.cropped.get(i, {})
+            if 'chromatix' in chromatix:
+                names[1:] = ['"%s"' % chromatix['chromatix']] * 3
+            if 'video_chromatix' in chromatix:
+                names[3] = '"%s"' % chromatix['video_chromatix']
             self.emit('    {')
             for name in sorted(set(missing)):
                 self.emit('        /* %s is not among the extracted blobs */' % name)

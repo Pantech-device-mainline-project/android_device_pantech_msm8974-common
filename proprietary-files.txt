@@ -13,9 +13,11 @@ lib/libchromatix_s5k6b2yx_preview.so:vendor/lib/libchromatix_s5k6b2yx_preview.so
 vendor/lib/libchromatix_imx135_common.so
 vendor/lib/libchromatix_imx135_default_video.so
 vendor/lib/libchromatix_imx135_hfr_120.so
+vendor/lib/libchromatix_imx135_default_video.so:vendor/lib/libchromatix_imx135_hfr_60.so
 vendor/lib/libchromatix_imx135_preview.so
 vendor/lib/libchromatix_imx135_snapshot.so
 vendor/lib/libchromatix_imx135_video_hd.so
+vendor/lib/libchromatix_imx135_default_video.so:vendor/lib/libchromatix_imx135_video_uhd.so
 vendor/lib/libchromatix_imx214_common.so
 vendor/lib/libchromatix_imx214_default_video.so
 vendor/lib/libchromatix_imx214_hfr_120.so
