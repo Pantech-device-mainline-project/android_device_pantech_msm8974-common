@@ -212,6 +212,22 @@ service vendor.ims_voice_domain /vendor/bin/qmi_pcscf voice-domain 3 reattach
     disabled
     oneshot
 
+# Recording a video keeps the CPUs busy for long, at far higher frequencies than
+# it needs: they reach 90 degrees and throttle. 1.5 GHz is enough to not lose a
+# frame. The camera HAL tells when a video is recorded; the kernel takes the
+# highest frequency of the chip for a limit above it
+on property:vendor.camera.hal.recording=1
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 1497600
+    write /sys/devices/system/cpu/cpu1/cpufreq/scaling_max_freq 1497600
+    write /sys/devices/system/cpu/cpu2/cpufreq/scaling_max_freq 1497600
+    write /sys/devices/system/cpu/cpu3/cpufreq/scaling_max_freq 1497600
+
+on property:vendor.camera.hal.recording=0
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 2457600
+    write /sys/devices/system/cpu/cpu1/cpufreq/scaling_max_freq 2457600
+    write /sys/devices/system/cpu/cpu2/cpufreq/scaling_max_freq 2457600
+    write /sys/devices/system/cpu/cpu3/cpufreq/scaling_max_freq 2457600
+
 # ZRAM, as long as the framework keeps it enabled (Settings.Global.ZRAM_ENABLED),
 # of the size chosen in the zram settings (in GiB, none for 0)
 on property:persist.sys.zram_enabled=1

@@ -69,6 +69,7 @@ namespace qcamera {
 /* Read by the sensor libraries, see sensors/common/sensor_exposure.c */
 #define HAL_VIDEO_PROP "vendor.camera.hal.video"
 #define HAL_SIZE_PROP "vendor.camera.hal.size"
+#define HAL_RECORDING_PROP "vendor.camera.hal.recording"
 /* What the CPP gets through at 400 MHz, with some room: 395 were measured */
 #define CPP_PIXELS_PER_SEC 370000000LL
 
@@ -236,6 +237,10 @@ int QCamera3HardwareInterface::kMaxInFlightHighFps = 12;
 int QCamera3HardwareInterface::kMaxInFlightHighSpeed = 15;
 /* Frames without a change after which the exposure counts as settled */
 const int QCamera3HardwareInterface::kExposureSettled = 16;
+/* Requests without a video frame after which a recording counts as over */
+const int QCamera3HardwareInterface::kRecordingOver = 30;
+/* The encoders are set up in the first moments of a recording, leave it out */
+const nsecs_t QCamera3HardwareInterface::kRecordingDelay = 2 * NSEC_PER_SEC;
 
 /*===========================================================================
  * FUNCTION   : QCamera3HardwareInterface
@@ -302,6 +307,10 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(int cameraId,
     mHighSpeed = false;
     mExposure = 0;
     mExposureFrames = 0;
+    mRecording = false;
+    mRecordingStart = 0;
+    mNoVideoRequests = 0;
+    mVideoIntent = false;
     mCurrentRequestId = -1;
     pthread_mutex_init(&mMutex, NULL);
 
@@ -814,6 +823,7 @@ int QCamera3HardwareInterface::configureStreams(
     mHighSpeed = streamList->operation_mode ==
             CAMERA3_STREAM_CONFIGURATION_CONSTRAINED_HIGH_SPEED_MODE;
     mExposureFrames = 0;
+    setRecording(false);
 
     /* Allocate channel objects for the requested streams */
     for (size_t i = 0; i < streamList->num_streams; i++) {
@@ -1780,6 +1790,57 @@ static bool hasVideoBuffer(const camera3_capture_request_t *request)
 }
 
 /*
+ * Whether the app gets the frame of the request to make the one of the video,
+ * for the image stabilization, along with the one of the preview
+ */
+static bool hasFrameForVideo(const camera3_capture_request_t *request)
+{
+    int previews = 0;
+
+    for (uint32_t i = 0; i < request->num_output_buffers; i++) {
+        QCamera3Channel *channel =
+            (QCamera3Channel *)request->output_buffers[i].stream->priv;
+
+        if (channel && (channel->getStreamTypeMask() & (1 << CAM_STREAM_TYPE_PREVIEW)))
+            previews++;
+    }
+    return previews > 1;
+}
+
+/* init.qcom.rc limits the CPUs while a video is recorded */
+void QCamera3HardwareInterface::setRecording(bool recording)
+{
+    mNoVideoRequests = 0;
+    if (!recording)
+        mRecordingStart = 0;
+    if (mRecording == recording)
+        return;
+    mRecording = recording;
+    property_set(HAL_RECORDING_PROP, recording ? "1" : "0");
+}
+
+/* A picture taken during a recording may come without a video frame */
+void QCamera3HardwareInterface::followRecording(const camera3_capture_request_t *request,
+        const CameraMetadata &meta)
+{
+    if (meta.exists(ANDROID_CONTROL_CAPTURE_INTENT))
+        mVideoIntent = meta.find(ANDROID_CONTROL_CAPTURE_INTENT).data.u8[0] ==
+                ANDROID_CONTROL_CAPTURE_INTENT_VIDEO_RECORD;
+
+    if (hasVideoBuffer(request) || (mVideoIntent && hasFrameForVideo(request))) {
+        nsecs_t now = systemTime(CLOCK_MONOTONIC);
+
+        mNoVideoRequests = 0;
+        if (!mRecordingStart)
+            mRecordingStart = now;
+        else if (now - mRecordingStart >= kRecordingDelay)
+            setRecording(true);
+    } else if (mRecordingStart && ++mNoVideoRequests >= kRecordingOver) {
+        setRecording(false);
+    }
+}
+
+/*
  * The daemon picks the sensor mode for the streams when they start, from
  * the high frame rate mode, and only changes the frame length within that
  * mode for a frame rate asked for later. Above 30 fps, ask for the high
@@ -1948,6 +2009,8 @@ int QCamera3HardwareInterface::processCaptureRequest(
             }
         }
     }
+
+    followRecording(request, meta);
 
     uint32_t frameNumber = request->frame_number;
     cam_stream_ID_t streamID;
@@ -3990,6 +4053,7 @@ static void clearSessionProps()
     char value[PROPERTY_VALUE_MAX];
 
     property_get(HAL_SIZE_PROP, value, "");
+    property_set(HAL_RECORDING_PROP, "0");
     property_set(HAL_VIDEO_PROP, "");
     property_set(HAL_SIZE_PROP, "");
     if (value[0])

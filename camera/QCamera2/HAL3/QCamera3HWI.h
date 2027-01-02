@@ -155,6 +155,9 @@ public:
     int processCaptureRequest(camera3_capture_request_t *request);
     bool fitsHfrMode(int32_t mode);
     void setHfrMode(const CameraMetadata &meta);
+    void setRecording(bool recording);
+    void followRecording(const camera3_capture_request_t *request,
+            const CameraMetadata &meta);
     void dump(int fd);
     int flush();
 
@@ -236,6 +239,8 @@ public:
     static int kMaxInFlightHighFps;
     static int kMaxInFlightHighSpeed;
     static const int kExposureSettled;
+    static const int kRecordingOver;
+    static const nsecs_t kRecordingDelay;
 private:
     camera3_device_t   mCameraDevice;
     uint8_t            mCameraId;
@@ -332,6 +337,10 @@ private:
     bool mHighSpeed;
     float mExposure;
     int mExposureFrames;
+    bool mRecording;
+    nsecs_t mRecordingStart;
+    int mNoVideoRequests;
+    bool mVideoIntent;
     int32_t mCurrentRequestId;
     camera3_capture_result_t *mLoopBackResult;
     nsecs_t mLoopBackTimestamp;
