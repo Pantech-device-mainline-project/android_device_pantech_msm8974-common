@@ -62,6 +62,21 @@ function blob_fixup() {
             } | dd of="${2}" bs=1 seek=$((0xaa80)) count=48 conv=notrunc \
                 2>/dev/null
             ;;
+        vendor/lib/libchromatix_*_common.so)
+            ;;
+        vendor/lib/libchromatix_*.so)
+            # AEC: take 0.15 of the way in every frame instead of 0.6 in every
+            # third, which shows as steps, except at 120 fps, and give the
+            # touched region a weight of 0.8 instead of 0.4, as for the front.
+            if [ "${1%hfr_120.so}" = "${1}" ]; then
+                printf '\x9a\x99\x19\x3e' | dd of="${2}" bs=1 \
+                    seek=$((0x1000 + 17976)) count=4 conv=notrunc 2>/dev/null
+                printf '\x00\x00\x00\x00' | dd of="${2}" bs=1 \
+                    seek=$((0x1000 + 20184)) count=4 conv=notrunc 2>/dev/null
+            fi
+            printf '\xcd\xcc\x4c\x3f' | dd of="${2}" bs=1 \
+                seek=$((0x1000 + 20156)) count=4 conv=notrunc 2>/dev/null
+            ;;
         vendor/lib/libmmjpeg.so)
             # Text relocations: the linker writes the code and protects it
             # back, which execmod denies. Load the code writable from the
