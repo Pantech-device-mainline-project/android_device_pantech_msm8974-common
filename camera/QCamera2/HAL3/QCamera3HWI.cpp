@@ -1766,6 +1766,19 @@ bool QCamera3HardwareInterface::fitsHfrMode(int32_t mode)
     return false;
 }
 
+/* Whether a video encoder gets the frame of the request */
+static bool hasVideoBuffer(const camera3_capture_request_t *request)
+{
+    for (uint32_t i = 0; i < request->num_output_buffers; i++) {
+        QCamera3Channel *channel =
+            (QCamera3Channel *)request->output_buffers[i].stream->priv;
+
+        if (channel && (channel->getStreamTypeMask() & (1 << CAM_STREAM_TYPE_VIDEO)))
+            return true;
+    }
+    return false;
+}
+
 /*
  * The daemon picks the sensor mode for the streams when they start, from
  * the high frame rate mode, and only changes the frame length within that
@@ -5823,15 +5836,6 @@ int QCamera3HardwareInterface::setReprocParameters(
         delete reprocParam;
     }
     return rc;
-}
-
-/* Whether a video encoder gets the frame of the request */
-static bool hasVideoBuffer(const camera3_capture_request_t *request)
-{
-    for (uint32_t i = 0; i < request->num_output_buffers; i++)
-        if (request->output_buffers[i].stream->usage & GRALLOC_USAGE_HW_VIDEO_ENCODER)
-            return true;
-    return false;
 }
 
 /*===========================================================================
