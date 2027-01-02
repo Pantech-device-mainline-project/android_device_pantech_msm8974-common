@@ -48,11 +48,19 @@ SRC_QC="${2:-$CM_ROOT/vendor/lge/hammerhead/proprietary}"
 function blob_fixup() {
     case "${1}" in
         vendor/lib/libmmcamera2_stats_algorithm.so)
-            # aec_set_roi: drop the CAMIF to preview translation of the
-            # touch point (blx at 0xaa3e), which gives 0 on these devices;
-            # the HAL passes the point in preview coordinates instead.
-            printf '\x00\xbf\x00\xbf' | dd of="${2}" bs=1 seek=$((0xaa3e)) \
-                count=4 conv=notrunc 2>/dev/null
+            # aec_set_crop: the zoom window comes as 0x0 until the zoom is
+            # used, and the AEC then takes the size of the preview for it, so
+            # that it meters the top left corner of the sensor only. Take the
+            # output size of the ISP instead (push; copy the camif window;
+            # load the zoom window and the output size; replace a 0 width or
+            # height; store them; return 1).
+            {
+                printf '\x70\xb5\x00\xf5\xfc\x53\xb1\xe8\x70\x10\xa3\xe8'
+                printf '\x70\x10\xb1\xe8\x70\x10\xd1\xe9\x00\x12\x00\x2e'
+                printf '\x08\xbf\x0e\x46\xbc\xf1\x00\x0f\x08\xbf\x94\x46'
+                printf '\xa3\xe8\x70\x10\xc3\xe9\x00\x12\x01\x20\x70\xbd'
+            } | dd of="${2}" bs=1 seek=$((0xaa80)) count=48 conv=notrunc \
+                2>/dev/null
             ;;
         vendor/lib/libmmjpeg.so)
             # Text relocations: the linker writes the code and protects it
