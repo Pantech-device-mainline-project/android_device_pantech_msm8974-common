@@ -47,6 +47,17 @@ SRC_QC="${2:-$CM_ROOT/vendor/lge/hammerhead/proprietary}"
 # Initialize the helper for common device
 function blob_fixup() {
     case "${1}" in
+        vendor/lib/libmmcamera2_imglib_modules.so)
+            # The face detection lists the buffers of a stream in an array of
+            # 20 without a check, and a video stream has up to 32. Allocate,
+            # clear and note the size of 32 entries of 448 bytes.
+            printf '\x20' | dd of="${2}" bs=1 seek=$((0x7d10)) count=1 \
+                conv=notrunc 2>/dev/null
+            printf '\x60\x50' | dd of="${2}" bs=1 seek=$((0x7d14)) count=2 \
+                conv=notrunc 2>/dev/null
+            printf '\x60\x52' | dd of="${2}" bs=1 seek=$((0x7d42)) count=2 \
+                conv=notrunc 2>/dev/null
+            ;;
         vendor/lib/libmmcamera2_stats_algorithm.so)
             # aec_set_crop: the zoom window comes as 0x0 until the zoom is
             # used, and the AEC then takes the size of the preview for it, so
