@@ -1706,6 +1706,29 @@ int QCamera3HardwareInterface::registerStreamBuffers(
 }
 
 /*
+ * Whether the sensor has the high frame rate mode, and all the streams of the
+ * session fit into it. The daemon finds no mode for the sensor otherwise, and
+ * the streams do not start.
+ */
+bool QCamera3HardwareInterface::fitsHfrMode(int32_t mode)
+{
+    const cam_capability_t *cap = gCamCapability[mCameraId];
+
+    for (uint8_t i = 0; i < cap->hfr_tbl_cnt; i++) {
+        const cam_dimension_t &dim = cap->hfr_tbl[i].dim;
+        bool fits = cap->hfr_tbl[i].mode == mode;
+
+        for (List<stream_info_t *>::iterator it = mStreamInfo.begin();
+                fits && it != mStreamInfo.end(); it++)
+            fits = (int32_t)(*it)->stream->width <= dim.width &&
+                (int32_t)(*it)->stream->height <= dim.height;
+        if (fits)
+            return true;
+    }
+    return false;
+}
+
+/*
  * The daemon picks the sensor mode for the streams when they start, from
  * the high frame rate mode, and only changes the frame length within that
  * mode for a frame rate asked for later. Above 30 fps, ask for the high
@@ -1728,6 +1751,12 @@ void QCamera3HardwareInterface::setHfrMode(const CameraMetadata &meta)
         hfr = CAM_HFR_MODE_90FPS;
     else if (fps_range.max_fps >= 60)
         hfr = CAM_HFR_MODE_60FPS;
+    if (hfr != CAM_HFR_MODE_OFF && !fitsHfrMode(hfr)) {
+        ALOGW("%s: the streams are too large for %.0f fps", __func__, fps_range.max_fps);
+        hfr = CAM_HFR_MODE_OFF;
+        fps_range.max_fps = 30;
+        fps_range.min_fps = fmin(fps_range.min_fps, fps_range.max_fps);
+    }
     if (hfr != CAM_HFR_MODE_OFF)
         mMaxInFlight = mHighSpeed ? kMaxInFlightHighSpeed : kMaxInFlightHighFps;
     AddSetMetaEntryToBatch(mParameters, CAM_INTF_PARM_HFR, sizeof(hfr), &hfr);
